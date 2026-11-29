@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>招聘智能客服 · 求职者自助咨询</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body class="cs-public">
+
+<!-- 顶部系统栏 -->
+<div class="cs-topbar">
+  <div class="cs-topbar-logo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 13a8 8 0 0 1 16 0"/><rect x="3" y="13" width="4" height="6" rx="1.5"/><rect x="17" y="13" width="4" height="6" rx="1.5"/></svg></div>
+  <b>HR-SSC 智能招聘系统</b>
+  <span>求职者自助服务</span>
+  <span class="cs-topbar-tag">无需登录</span>
+</div>
+
+<div class="cs-container">
+  <div class="cs-head">
+    <h1>招聘智能客服</h1>
+    <p>我可以帮您查询在招岗位的 JD 要求，或凭查询码查询简历审核进度</p>
+  </div>
+
+  <div class="cs-box">
+    <div class="cs-log" id="csLog"></div>
+    <div class="cs-code-bar">
+      <span>查询码（选填，查进度用）：</span>
+      <input type="text" id="csCode" maxlength="8" placeholder="回执上的 8 位码">
+    </div>
+    <div class="cs-input-bar">
+      <input type="text" id="csInput" maxlength="500" placeholder="输入您的问题，例如：岗位有什么要求？我的简历审核到哪一步了？">
+      <button id="csSendBtn" onclick="sendMsg()">发送</button>
+    </div>
+  </div>
+
+  <p class="cs-foot">AI 客服只回答岗位要求与审核进度两类问题，不做录用承诺；审核结果以 HR 官方通知为准。</p>
+</div>
+
+<script src="js/page4.js"></script>
+</body>
+</html>

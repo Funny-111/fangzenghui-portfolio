@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>登录 · HR-SSC 智能招聘系统</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body class="login-body">
+
+<div class="login-wrap">
+
+  <!-- 左侧品牌区 -->
+  <div class="login-side">
+    <div class="ls-logo">AI</div>
+    <h1>HR-SSC 智能招聘系统</h1>
+    <div class="ls-sub">人力资源共享服务平台 · 招聘业务模块</div>
+    <ul>
+      <li><span class="ls-dot"></span>AI 简历筛选：硬性门槛 · 语义判定 · 规则算分三层模型，HR 终审</li>
+      <li><span class="ls-dot"></span>求职者 AI 客服：自助查询 JD 要求与审核进度，只报已确认事实，无依据即拒答</li>
+    </ul>
+    <div class="ls-foot">内部系统，仅限授权用户使用<br>© 2026 HR 共享服务中心</div>
+  </div>
+
+  <!-- 右侧登录表单 -->
+  <div class="login-main">
+    <h2>用户登录</h2>
+    <div class="sub">请使用企业账号登录系统</div>
+
+    <form id="loginForm" autocomplete="off">
+      <label for="username">账号</label>
+      <input type="text" id="username" placeholder="请输入账号" autofocus>
+      <label for="password">密码</label>
+      <input type="password" id="password" placeholder="请输入密码">
+      <button type="submit" class="login-btn" id="loginBtn">登 录</button>
+    </form>
+
+    <div class="login-error" id="loginError"></div>
+
+    <div class="login-hint">如遇账号或权限问题，请联系系统管理员开通。</div>
+  </div>
+</div>
+
+<script>
+(function () {
+  const form = document.getElementById('loginForm');
+  const errBox = document.getElementById('loginError');
+  const btn = document.getElementById('loginBtn');
+
+  function showError(msg) {
+    errBox.textContent = '⚠ ' + msg;
+    errBox.style.display = 'block';
+  }
+
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    errBox.style.display = 'none';
+    const username = document.getElementById('username').value.trim();
+    const password = document.getElementById('password').value;
+    if (!username || !password) { showError('请输入账号和密码'); return; }
+
+    btn.disabled = true;
+    btn.textContent = '登录中…';
+    try {
+      const res = await fetch('/api/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ username, password }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (res.ok && data.ok) {
+        location.href = '/';
+        return;
+      }
+      showError(data.message || '登录失败，请稍后重试');
+    } catch (err) {
+      showError('无法连接服务端，请确认服务已启动（python run.py）');
+    } finally {
+      btn.disabled = false;
+      btn.textContent = '登 录';
+    }
+  });
+})();
+</script>
+</body>
+</html>

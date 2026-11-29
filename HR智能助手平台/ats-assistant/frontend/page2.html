@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>筛选结果 · HR-SSC 智能招聘系统</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<div class="app-shell">
+
+  <!-- 侧边导航 -->
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="brand-logo">AI</div>
+      <div class="brand-text"><b>智能招聘系统</b><span>HR 共享服务中心</span></div>
+    </div>
+    <nav class="side-nav">
+      <span class="nav-group">简历筛选</span>
+      <a href="page1.html"><svg class="nav-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="1" fill="currentColor" stroke="none"/></svg>岗位配置</a>
+      <a href="page2.html" class="active"><svg class="nav-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1.2" fill="currentColor" stroke="none"/><circle cx="4.5" cy="12" r="1.2" fill="currentColor" stroke="none"/><circle cx="4.5" cy="18" r="1.2" fill="currentColor" stroke="none"/></svg>筛选结果</a>
+    </nav>
+    <div class="sidebar-foot">
+      <div class="sys-note">内部系统 · 仅限授权用户使用</div>
+    </div>
+  </aside>
+
+  <!-- 主内容区 -->
+  <div class="app-main">
+    <header class="topbar">
+      <div class="topbar-title">筛选结果</div>
+      <div class="topbar-divider"></div>
+      <div class="topbar-sub">候选人评估 · 人工终审</div>
+      <div class="topbar-actions">
+        <button class="topbar-btn" data-viewer="allow" onclick="openAudit()">操作记录</button>
+        <div class="topbar-user">
+          <div class="avatar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-6.5 8-6.5s8 2.5 8 6.5"/></svg></div>
+          <span class="user-info" id="userInfo">…</span>
+          <button class="user-logout" data-viewer="allow" onclick="logout()">退出</button>
+        </div>
+      </div>
+    </header>
+
+    <div class="page-body">
+      <div class="main">
+        <!-- AI 结果说明（单行） -->
+        <div class="engine-banner">
+          <div class="engine-banner-inner">
+            <div class="engine-meta">
+              <span>当前筛选结果由规则引擎生成，非 AI 分析输出，仅供初筛参考。</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- 左栏：候选人列表 -->
+        <div class="left">
+          <div class="panel-header">
+            <h3><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg>候选人列表 <span id="candCount" style="font-size:13px;color:var(--color-faint);font-weight:normal;"></span></h3>
+            <div class="filter-bar" id="filterBar">
+              <button class="filter-btn active" data-filter="all" data-viewer="allow" onclick="clearFilters()">全部</button>
+              <button class="filter-btn filter-priority" data-filter="priority" data-viewer="allow" onclick="toggleFilter('priority')">优先处理</button>
+              <button class="filter-btn filter-batch" data-filter="batch" data-viewer="allow" onclick="toggleFilter('batch')">可批量</button>
+              <button class="filter-btn filter-pass" data-filter="通过" data-viewer="allow" onclick="toggleFilter('通过')">通过</button>
+              <button class="filter-btn filter-review" data-filter="待复核" data-viewer="allow" onclick="toggleFilter('待复核')">待复核</button>
+              <button class="filter-btn filter-reject" data-filter="淘汰" data-viewer="allow" onclick="toggleFilter('淘汰')">淘汰</button>
+              <button class="filter-btn filter-none" data-filter="none" data-viewer="allow" onclick="toggleFilter('none')">未分析</button>
+            </div>
+            <div class="batch-bar">
+              <span class="count" id="selCount">已选 0 人</span>
+              <label class="select-all" title="选中当前筛选结果中的全部候选人">
+                <input type="checkbox" id="selAll" onchange="toggleSelectAll(this)"> 全选当前筛选
+              </label>
+              <button class="batch-btn pass" onclick="batchDecision('通过')">批量通过</button>
+              <button class="batch-btn reject" onclick="batchDecision('淘汰')">批量淘汰</button>
+              <button class="batch-btn review" onclick="batchDecision('待复核')">批量转复核</button>
+              <button class="batch-btn" onclick="batchReanalyze()" title="对勾选候选人重跑 AI 分析（岗位要求变更后使用，覆盖现有结果）">重新分析</button>
+              <button class="batch-btn clear-all" onclick="clearAllCandidates()">清空所有</button>
+            </div>
+          </div>
+
+          <div class="candidate-list" id="candidateList"></div>
+        </div>
+
+        <!-- 右栏：候选人详情 -->
+        <div class="right">
+          <div class="card" id="detailPanel">
+            <div class="detail-empty" id="detailEmpty">
+              <p>从左侧选择候选人，查看筛选详情</p>
+            </div>
+            <div id="detailContent" style="display:none;"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 查看完整简历 模态框 -->
+<div class="modal-mask" id="resumeModal" onclick="if(event.target===this)closeResumeModal()">
+  <div class="modal-box">
+    <div class="modal-head">
+      <h3 id="resumeModalName">完整简历</h3>
+      <button class="modal-close" data-viewer="allow" onclick="closeResumeModal()">✕</button>
+    </div>
+    <div class="modal-body" id="resumeModalBody"></div>
+    <div class="modal-foot"><button data-viewer="allow" onclick="closeResumeModal()">关闭</button></div>
+  </div>
+</div>
+
+<!-- 操作记录 模态框（P1-5） -->
+<div class="modal-mask" id="auditModal" onclick="if(event.target===this)closeAudit()">
+  <div class="modal-box">
+    <div class="modal-head">
+      <h3>操作记录</h3>
+      <button class="modal-close" data-viewer="allow" onclick="closeAudit()">✕</button>
+    </div>
+    <div class="modal-body" id="auditModalBody" style="white-space:normal;"></div>
+    <div class="modal-foot"><button data-viewer="allow" onclick="closeAudit()">关闭</button></div>
+  </div>
+</div>
+
+<script src="app.js"></script>
+<script src="js/page2.js"></script>
+</body>
+</html>

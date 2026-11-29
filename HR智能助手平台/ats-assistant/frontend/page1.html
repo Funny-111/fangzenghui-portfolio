@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>岗位配置 · HR-SSC 智能招聘系统</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<div class="app-shell">
+
+  <!-- 侧边导航 -->
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="brand-logo">AI</div>
+      <div class="brand-text"><b>智能招聘系统</b><span>HR 共享服务中心</span></div>
+    </div>
+    <nav class="side-nav">
+      <span class="nav-group">简历筛选</span>
+      <a href="page1.html" class="active"><svg class="nav-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="1" fill="currentColor" stroke="none"/></svg>岗位配置</a>
+      <a href="page2.html"><svg class="nav-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1.2" fill="currentColor" stroke="none"/><circle cx="4.5" cy="12" r="1.2" fill="currentColor" stroke="none"/><circle cx="4.5" cy="18" r="1.2" fill="currentColor" stroke="none"/></svg>筛选结果</a>
+    </nav>
+    <div class="sidebar-foot">
+      <div class="sys-note">内部系统 · 仅限授权用户使用</div>
+    </div>
+  </aside>
+
+  <!-- 主内容区 -->
+  <div class="app-main">
+    <header class="topbar">
+      <div class="topbar-title">岗位配置</div>
+      <div class="topbar-divider"></div>
+      <div class="topbar-sub">定义岗位要求 · 导入候选人简历 · 一键 AI 分析</div>
+      <div class="topbar-actions">
+        <div class="topbar-user">
+          <div class="avatar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-6.5 8-6.5s8 2.5 8 6.5"/></svg></div>
+          <span class="user-info" id="userInfo">…</span>
+          <button class="user-logout" data-viewer="allow" onclick="logout()">退出</button>
+        </div>
+      </div>
+    </header>
+
+    <div class="page-body">
+      <div class="main">
+        <!-- F4 异常兜底提示：LLM 未接入 / 服务不可用时的显式状态 -->
+        <div class="engine-warn" id="engineBanner" hidden></div>
+
+        <!-- 左栏：岗位要求配置 -->
+        <div class="left">
+          <!-- F3 闸门 1 前半：AI 拆解 JD -->
+          <div class="card">
+            <div class="card-title"><span class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/></svg></span>JD 智能拆解</div>
+            <div class="form-group">
+              <label>粘贴 JD 原文</label>
+              <textarea id="jdInput" class="jd-textarea" placeholder="粘贴 JD 原文，或拖入 .txt/.md 文件"></textarea>
+            </div>
+            <div class="example-btns" style="margin-top:0;">
+              <button class="example-btn" data-viewer="allow" onclick="document.getElementById('jdFile').click()">导入 JD 文件</button>
+              <input type="file" id="jdFile" accept=".txt,.md,text/plain" style="display:none" onchange="loadJDFile(this)">
+            </div>
+            <div class="file-chips" id="jdFileChips"></div>
+            <div class="action-btns" style="margin-top:10px;">
+              <button class="analyze-btn" id="jdParseBtn" style="padding:10px 24px;font-size:14px;" onclick="parseJD()">AI 拆解并预填表单</button>
+            </div>
+            <div class="jd-unclear-box" id="jdUnclear"></div>
+            <div class="jd-parse-status" id="jdParseStatus"></div>
+          </div>
+
+          <div class="card">
+            <div class="card-title"><span class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg></span>岗位要求配置</div>
+
+            <div class="form-group">
+              <label>岗位名称 <span class="req">*</span></label>
+              <input type="text" id="jobName" placeholder="输入岗位名称">
+            </div>
+
+            <div class="skill-area">
+              <span class="skill-area-label">技能要求</span>
+              <div class="skill-input-row">
+                <input type="text" id="skillInput" placeholder="输入技能，如 RAG">
+                <select id="skillType">
+                  <option value="must">必须</option>
+                  <option value="bonus">加分</option>
+                </select>
+                <button data-viewer="allow" onclick="addSkill()">+ 添加</button>
+              </div>
+              <div class="skill-tags" id="skillTags"></div>
+            </div>
+
+            <div class="form-group">
+              <label>最低经验年限 <span class="hint">0 = 不限；JD 写「1-3 年」填下限 1，上限不参与筛选</span></label>
+              <input type="number" id="expYears" min="0" step="1" value="0" placeholder="如 3">
+            </div>
+
+            <div class="form-group">
+              <label>最低学历 <span class="hint">「本科及以上」按最低档选本科，达到或超过即通过</span></label>
+              <select id="eduReq">
+                <option value="不限">不限</option>
+                <option value="大专">大专及以上</option>
+                <option value="本科">本科及以上</option>
+                <option value="硕士">硕士及以上</option>
+                <option value="博士">博士</option>
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label>约束边界（风险机制 / 异常判断）</label>
+              <textarea id="constraints" placeholder="例：简历信息不完整时标记为待复核"></textarea>
+            </div>
+
+            <div class="form-group" style="margin-top:14px;">
+              <label>置信度阈值（0–1）</label>
+              <input type="number" id="confThreshold" min="0" max="1" step="0.1" value="0.6">
+            </div>
+
+            <div class="action-btns" style="margin-top:18px;">
+              <button class="analyze-btn" style="flex:0 0 auto;padding:10px 24px;font-size:14px;" onclick="saveJob()">保存岗位要求</button>
+            </div>
+            <div class="save-status" id="saveStatus"></div>
+          </div>
+        </div>
+
+        <!-- 右栏：简历导入 -->
+        <div class="right">
+          <div class="card resume-area">
+            <div class="card-title"><span class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M9 13h6M9 17h6"/></svg></span>候选人简历导入</div>
+            <div class="cand-status" id="candStatus" hidden></div>
+            <div class="example-btns" style="margin-top:0;">
+              <button class="example-btn" data-viewer="allow" onclick="document.getElementById('resumeFile').click()">选择简历文件</button>
+              <input type="file" id="resumeFile" accept=".txt,.md,text/plain" multiple style="display:none" onchange="loadResumeFiles(this)">
+              <button class="example-btn" data-viewer="allow" onclick="loadExamples()">加载示例简历</button>
+              <button class="example-btn" id="clearBtn" data-viewer="allow" onclick="clearResumeInput()">清空</button>
+            </div>
+            <div class="file-chips" id="resumeFileChips"></div>
+            <div class="form-group" style="margin-top:10px;">
+              <textarea id="resumeInput" placeholder="粘贴简历内容，多条用 --- 分隔，首行「姓名 | 职位」；也可直接拖入文件"></textarea>
+            </div>
+            <div class="import-msg" id="importMsg"></div>
+            <div class="action-btns" style="margin-top:10px;">
+              <button class="analyze-btn" onclick="importCandidates()">导入候选人</button>
+              <button class="analyze-btn success" id="analyzeAllBtn" onclick="analyzeAll()">全部 AI 分析</button>
+            </div>
+            <div class="analyze-progress" id="analyzeProgress" hidden>
+              <div class="analyze-progress-text" id="analyzeProgressText">准备分析…</div>
+              <div class="analyze-progress-track"><div class="analyze-progress-bar" id="analyzeProgressBar"></div></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="app.js"></script>
+<script src="js/sse.js"></script>
+<script src="js/page1.js"></script>
+</body>
+</html>
