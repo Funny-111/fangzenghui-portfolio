@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>产品原型 - HR-SSC 智能招聘系统 · 操作记录</title>
+  <!--
+    HR-SSC 智能招聘系统「操作记录」页交互原型（系列 4/4）。
+    左侧审计列表（支持类型筛选与模拟新增），右侧留痕机制说明，蓝色编号连线悬停双向联动。
+  -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <style>
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", "Microsoft YaHei", sans-serif; overflow: hidden; }
+    ::-webkit-scrollbar { width: 6px; }
+    ::-webkit-scrollbar-thumb { background: #c1c1c1; border-radius: 3px; }
+
+    .proto-element { transition: all 0.2s ease; border-radius: 6px; }
+    .proto-element:hover, .proto-element.active-highlight { box-shadow: 0 0 0 2px #165DFF, 0 4px 12px rgba(22,93,255,0.15); }
+    .proto-desc { transition: all 0.2s ease; border-radius: 6px; border: 1px solid #fde68a; background-color: #fffbeb; }
+    .proto-desc:hover, .proto-desc.active-highlight { background-color: #fde68a; border-color: #d97706; }
+
+    #connections { position: absolute; top: 0; left: 0; pointer-events: none; z-index: 50; }
+    .connection-line { fill: none; stroke: #165DFF; stroke-width: 2; opacity: 0.6; }
+    .connection-line.active { stroke-width: 3; opacity: 1; }
+    .connection-label { fill: #fff; font-size: 12px; font-weight: bold; text-anchor: middle; dominant-baseline: central; }
+    .connection-label-bg { fill: #165DFF; }
+
+    .sidebar-menu-item { transition: all 0.2s; cursor: pointer; }
+    .sidebar-menu-item:hover { background-color: rgba(22,93,255,0.08); color: #165DFF; }
+    .sidebar-menu-item.active { background-color: rgba(22,93,255,0.12); color: #165DFF; border-right: 3px solid #165DFF; }
+
+    .tag { display: inline-flex; align-items: center; padding: 2px 8px; border-radius: 999px; font-size: 12px; font-weight: 500; }
+    .tag-blue { background-color: rgba(22,93,255,0.1); color: #165DFF; }
+    .tag-green { background-color: rgba(0,180,42,0.1); color: #00B42A; }
+    .tag-gray { background-color: #F5F7FA; color: #666; }
+    .tag-amber { background-color: rgba(217,119,6,0.1); color: #D97706; }
+
+    .data-table th { background-color: #F5F7FA; font-weight: 600; color: #333; }
+    .data-table tbody tr { transition: background-color 0.15s; }
+    .data-table tbody tr:hover { background-color: rgba(22,93,255,0.04); }
+
+    .form-input:focus { border-color: #165DFF; box-shadow: 0 0 0 3px rgba(22,93,255,0.1); outline: none; }
+    .btn-click:active { transform: scale(0.96); }
+
+    .toast-tip { position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%) translateY(10px); background: rgba(23,32,54,.85); color: #fff; font-size: 13px; padding: 9px 18px; border-radius: 999px; opacity: 0; transition: all .25s ease; z-index: 1000; pointer-events: none; }
+    .toast-tip.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+    .toast-tip.ok { background: #00B42A; }
+
+    .modal-overlay { transition: opacity .3s ease; }
+    .modal-content { transition: transform .3s ease, opacity .3s ease; }
+    .modal-hidden { opacity: 0; pointer-events: none; }
+    .modal-hidden .modal-content { transform: scale(0.95); opacity: 0; }
+
+    .help-fab { position: fixed; left: 20px; bottom: 20px; z-index: 100; width: 44px; height: 44px; border-radius: 50%; background: #165DFF; color: #fff; display: flex; align-items: center; justify-content: center; box-shadow: 0 4px 14px rgba(22,93,255,.35); cursor: pointer; border: none; transition: transform .2s ease; }
+    .help-fab:hover { transform: scale(1.08); }
+    .guide-step { display: flex; gap: 10px; align-items: flex-start; padding: 10px 0; border-bottom: 1px solid #f3f4f6; }
+    .guide-step:last-child { border-bottom: none; }
+    .guide-num { width: 22px; height: 22px; border-radius: 50%; background: rgba(22,93,255,.1); color: #165DFF; font-size: 12px; font-weight: 700; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+
+    @media (max-width: 768px) {
+      #app { flex-direction: column; overflow-y: auto; height: auto !important; }
+      #left-panel { width: 100% !important; height: auto; }
+      #divider { display: none; }
+      #right-panel { width: 100% !important; border-top: 1px solid #e5e7eb; }
+      #connections { display: none; }
+      .mobile-toggle-btn { display: flex !important; }
+      .proto-element:not(button)[data-note]::after { content: attr(data-note); display: block; margin-top: 8px; font-size: 11px; color: #B45309; background: #FFFBEB; border: 1px dashed #F59E0B; border-radius: 6px; padding: 6px 8px; line-height: 1.5; }
+    }
+    .mobile-toggle-btn { display: none; position: fixed; bottom: 20px; right: 20px; z-index: 100; width: 48px; height: 48px; border-radius: 50%; background: #165DFF; color: white; align-items: center; justify-content: center; box-shadow: 0 4px 12px rgba(22,93,255,0.3); cursor: pointer; border: none; }
+  </style>
+</head>
+<body class="bg-gray-50">
+  <button class="mobile-toggle-btn" onclick="toggleMobileView()" title="切换：仅界面 / 界面+说明"><i class="fas fa-info"></i></button>
+  <button class="help-fab" onclick="showGuide()" title="使用说明"><i class="fas fa-question"></i></button>
+
+  <div id="app" class="flex h-screen relative">
+    <!-- 左侧：产品界面 -->
+    <div id="left-panel" class="w-[78%] lg:w-[80%] overflow-y-auto bg-gray-50 relative">
+      <header class="bg-white border-b border-gray-200 px-6 py-3 flex items-center justify-between sticky top-0 z-10">
+        <div class="flex items-center gap-3">
+          <div class="w-8 h-8 bg-[#165DFF] rounded-lg flex items-center justify-center text-white text-sm"><i class="fas fa-robot"></i></div>
+          <h1 class="text-lg font-semibold text-gray-800">HR-SSC 智能招聘系统</h1>
+          <span class="tag tag-blue">操作记录 · 系统审计</span>
+        </div>
+        <span class="text-sm text-gray-600"><i class="fas fa-user-circle mr-1"></i> 王HR（管理员）</span>
+      </header>
+
+      <div class="flex">
+        <aside class="w-52 bg-white border-r border-gray-200 min-h-[calc(100vh-56px)]">
+          <nav class="py-4">
+            <div class="px-4 mb-2 text-xs font-semibold text-gray-400 uppercase tracking-wider">招聘业务</div>
+            <div class="sidebar-menu-item px-4 py-2.5 flex items-center gap-3 text-gray-700"><i class="fas fa-bullseye w-5 text-center"></i><span class="text-sm">岗位配置</span></div>
+            <div class="sidebar-menu-item px-4 py-2.5 flex items-center gap-3 text-gray-700"><i class="fas fa-filter w-5 text-center"></i><span class="text-sm">简历筛选</span></div>
+            <div class="sidebar-menu-item px-4 py-2.5 flex items-center gap-3 text-gray-700"><i class="fas fa-comments w-5 text-center"></i><span class="text-sm">求职者 AI 客服</span></div>
+            <div class="px-4 mb-2 mt-4 text-xs font-semibold text-gray-400 uppercase tracking-wider">系统</div>
+            <div class="sidebar-menu-item active px-4 py-2.5 flex items-center gap-3 text-gray-700"><i class="fas fa-history w-5 text-center"></i><span class="text-sm">操作记录</span></div>
+          </nav>
+        </aside>
+
+        <main class="flex-1 p-5 min-w-0 space-y-5">
+          <!-- 留痕机制说明横幅 -->
+          <div class="proto-element bg-white border border-gray-200 rounded-xl p-4 flex items-center gap-3" data-proto-id="1" data-note="① 全部业务动作自动落表，不可删除">
+            <div class="w-10 h-10 rounded-lg bg-[#165DFF] text-white flex items-center justify-center flex-shrink-0"><i class="fas fa-clipboard-check"></i></div>
+            <div>
+              <div class="text-sm font-semibold text-gray-800">全程留痕已开启</div>
+              <div class="text-xs text-gray-500 mt-0.5">岗位配置变更、AI 分析任务、HR 终审决策全部自动落表；记录不可编辑删除，支持审计回溯。</div>
+            </div>
+            <span class="tag tag-green ml-auto"><i class="fas fa-circle text-[8px] mr-1"></i>生效中</span>
+          </div>
+
+          <!-- 审计列表 -->
+          <div class="proto-element bg-white border border-gray-200 rounded-xl overflow-hidden" data-proto-id="2" data-note="② 按操作类型筛选，支持时间倒序回溯">
+            <div class="px-5 py-4 border-b border-gray-100 flex items-center justify-between flex-wrap gap-3">
+              <h2 class="text-base font-semibold text-gray-800">
+                <i class="fas fa-history text-[#165DFF] mr-2"></i>操作记录
+                <span class="text-sm font-normal text-gray-400 ml-2">共 <span id="auditTotal">6</span> 条</span>
+              </h2>
+              <div class="flex gap-2 items-center">
+                <select id="typeFilter" class="form-input border border-gray-300 rounded-lg px-2 py-2 text-sm bg-white" onchange="renderAudit()">
+                  <option value="">全部类型</option>
+                  <option>岗位配置</option>
+                  <option>AI 分析</option>
+                  <option>终审决策</option>
+                </select>
+                <button onclick="simulateAction()" class="px-4 py-2 bg-[#165DFF] text-white text-sm font-medium rounded-lg hover:bg-[#0E42D2] btn-click"><i class="fas fa-bolt mr-1.5"></i>模拟业务动作</button>
+              </div>
+            </div>
+            <table class="data-table w-full text-sm">
+              <thead>
+                <tr class="text-left text-gray-500">
+                  <th class="px-4 py-2.5">时间</th>
+                  <th class="px-4 py-2.5">操作人</th>
+                  <th class="px-4 py-2.5">类型</th>
+                  <th class="px-4 py-2.5">操作</th>
+                  <th class="px-4 py-2.5">对象</th>
+                </tr>
+              </thead>
+              <tbody id="auditBody"></tbody>
+            </table>
+            <div class="px-5 py-3 bg-gray-50 border-t border-gray-100 text-xs text-gray-400"><i class="fas fa-circle-info mr-1"></i>全部操作实时留痕，支持审计回溯。</div>
+          </div>
+        </main>
+      </div>
+    </div>
+
+    <div id="divider" class="w-px bg-gray-200 flex-shrink-0"></div>
+
+    <!-- 右侧：机制设计说明 -->
+    <div id="right-panel" class="w-[22%] lg:w-[20%] overflow-y-auto bg-[#FFFBEB] border-l border-amber-200">
+      <div class="p-4">
+        <div class="flex items-center gap-2 mb-1"><i class="fas fa-book-open text-amber-500"></i><h3 class="text-sm font-bold text-amber-800">机制设计说明</h3></div>
+        <p class="text-xs text-amber-600/80 mb-4">悬停说明项，联动高亮界面元素</p>
+
+        <div class="proto-desc p-3 mb-3" data-proto-id="1">
+          <div class="flex items-center gap-2 mb-1.5"><span class="w-5 h-5 rounded-full bg-[#165DFF] text-white text-xs font-bold flex items-center justify-center">1</span><span class="text-xs font-bold text-amber-900">自动留痕</span></div>
+          <p class="text-xs text-amber-800/90 leading-relaxed">配置变更、AI 任务、人工决策由系统自动写入；记录只增不改，作为争议追溯依据。</p>
+        </div>
+        <div class="proto-desc p-3 mb-3" data-proto-id="2">
+          <div class="flex items-center gap-2 mb-1.5"><span class="w-5 h-5 rounded-full bg-[#165DFF] text-white text-xs font-bold flex items-center justify-center">2</span><span class="text-xs font-bold text-amber-900">筛选回溯</span></div>
+          <p class="text-xs text-amber-800/90 leading-relaxed">按操作类型筛选、时间倒序展示，快速定位任一决策的操作人与对象。</p>
+        </div>
+        <div class="proto-desc p-3" data-proto-id="3">
+          <div class="flex items-center gap-2 mb-1.5"><span class="w-5 h-5 rounded-full bg-[#165DFF] text-white text-xs font-bold flex items-center justify-center">3</span><span class="text-xs font-bold text-amber-900">与业务联动</span></div>
+          <p class="text-xs text-amber-800/90 leading-relaxed">简历筛选页的每次 AI 分析与终审操作均在本页生成对应记录。</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <svg id="connections"></svg>
+
+  <!-- 使用说明 -->
+  <div id="guideModal" class="modal-overlay modal-hidden fixed inset-0 bg-black/40 z-[950] flex items-center justify-center p-6" onclick="if(event.target===this)closeGuide()">
+    <div class="modal-content bg-white rounded-2xl w-full max-w-lg shadow-2xl">
+      <div class="px-6 py-4 border-b border-gray-100 flex items-center justify-between">
+        <h3 class="text-base font-semibold text-gray-800"><i class="fas fa-circle-info text-[#165DFF] mr-2"></i>使用说明</h3>
+        <button onclick="closeGuide()" class="w-7 h-7 rounded-lg bg-gray-100 hover:bg-gray-200 text-gray-500 flex items-center justify-center"><i class="fas fa-xmark text-sm"></i></button>
+      </div>
+      <div class="px-6 py-4">
+        <div class="guide-step"><span class="guide-num">1</span><span class="text-sm text-gray-600">蓝色数字连线连接界面与机制说明，悬停任一端联动高亮</span></div>
+        <div class="guide-step"><span class="guide-num">2</span><span class="text-sm text-gray-600">按操作类型筛选记录</span></div>
+        <div class="guide-step"><span class="guide-num">3</span><span class="text-sm text-gray-600">「模拟业务动作」演示记录实时写入</span></div>
+        <div class="mt-3 px-3 py-2 rounded-lg bg-amber-50 border border-amber-100 text-xs text-amber-700 flex items-center gap-1.5"><i class="fas fa-circle-info"></i>页面数据为演示数据；点击左下角「?」查看本说明。</div>
+      </div>
+      <div class="px-6 py-4 border-t border-gray-100 flex justify-end">
+        <button onclick="closeGuide()" class="px-5 py-2 bg-[#165DFF] text-white text-sm font-medium rounded-lg hover:bg-[#0E42D2] btn-click">开始使用</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const auditLog = [
+      { time: '09:15:41', who: '王HR', type: 'AI 分析', act: '批量 AI 分析完成', obj: '5 条简历（成功 4 / 失败 1）' },
+      { time: '09:14:02', who: '王HR', type: '终审决策', act: '单条通过', obj: '候选人 张明' },
+      { time: '09:13:30', who: '系统', type: 'AI 分析', act: '单条失败降级', obj: '候选人 李雪（超时，转规则引擎）' },
+      { time: '09:12:03', who: '王HR', type: '岗位配置', act: '保存岗位要求', obj: 'AI产品经理（阈值 0.6）' },
+      { time: '09:10:18', who: '王HR', type: '终审决策', act: '单条淘汰', obj: '候选人 王浩' },
+      { time: '09:08:55', who: '王HR', type: '岗位配置', act: '新增必须技能', obj: 'Agent' },
+    ];
+    const TYPE_CLS = { '岗位配置': 'tag-blue', 'AI 分析': 'tag-amber', '终审决策': 'tag-green' };
+
+    function drawConnections() {
+      const svg = document.getElementById('connections'), app = document.getElementById('app');
+      if (!svg || !app) return;
+      if (window.innerWidth <= 768) { svg.innerHTML = ''; return; }
+      const appRect = app.getBoundingClientRect();
+      svg.setAttribute('width', appRect.width); svg.setAttribute('height', appRect.height);
+      svg.setAttribute('viewBox', `0 0 ${appRect.width} ${appRect.height}`);
+      svg.style.width = appRect.width + 'px'; svg.style.height = appRect.height + 'px';
+      svg.innerHTML = '';
+      document.querySelectorAll('#left-panel .proto-element[data-proto-id]').forEach(el => {
+        const desc = document.querySelector(`#right-panel .proto-desc[data-proto-id="${el.dataset.protoId}"]`);
+        if (!desc) return;
+        const elRect = el.getBoundingClientRect(), descRect = desc.getBoundingClientRect();
+        const x1 = elRect.right - appRect.left, y1 = elRect.top + elRect.height / 2 - appRect.top;
+        const x2 = descRect.left - appRect.left, y2 = descRect.top + descRect.height / 2 - appRect.top;
+        const mx = (x1 + x2) / 2;
+        const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+        path.setAttribute('d', `M ${x1} ${y1} C ${mx} ${y1}, ${mx} ${y2}, ${x2} ${y2}`);
+        path.setAttribute('class', 'connection-line'); path.dataset.protoId = el.dataset.protoId;
+        svg.appendChild(path);
+        const cx = mx, cy = (y1 + y2) / 2;
+        const circle = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+        circle.setAttribute('cx', cx); circle.setAttribute('cy', cy); circle.setAttribute('r', 10);
+        circle.setAttribute('class', 'connection-label-bg'); circle.dataset.protoId = el.dataset.protoId;
+        svg.appendChild(circle);
+        const label = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+        label.setAttribute('x', cx); label.setAttribute('y', cy);
+        label.setAttribute('class', 'connection-label'); label.textContent = el.dataset.protoId;
+        label.dataset.protoId = el.dataset.protoId;
+        svg.appendChild(label);
+      });
+    }
+    function bindHover() {
+      document.querySelectorAll('.proto-element[data-proto-id], .proto-desc[data-proto-id]').forEach(el => {
+        el.addEventListener('mouseenter', () => setHighlight(el.dataset.protoId, true));
+        el.addEventListener('mouseleave', () => setHighlight(el.dataset.protoId, false));
+      });
+    }
+    function setHighlight(id, on) {
+      document.querySelectorAll(`#connections [data-proto-id="${id}"]`).forEach(n => {
+        if (n.classList.contains('connection-line')) n.classList.toggle('active', on);
+        else if (n.tagName === 'circle') n.classList.toggle('active-highlight', on);
+      });
+      const le = document.querySelector(`#left-panel .proto-element[data-proto-id="${id}"]`);
+      const de = document.querySelector(`.proto-desc[data-proto-id="${id}"]`);
+      [le, de].forEach(n => n && n.classList.toggle('active-highlight', on));
+    }
+
+    function nowTime() { const d = new Date(); return d.toTimeString().slice(0, 8); }
+    function renderAudit() {
+      const f = document.getElementById('typeFilter').value;
+      const rows = auditLog.filter(r => !f || r.type === f);
+      document.getElementById('auditTotal').textContent = rows.length;
+      document.getElementById('auditBody').innerHTML = rows.map(r =>
+        `<tr class="border-t border-gray-100"><td class="px-4 py-3 text-gray-500 whitespace-nowrap">${r.time}</td><td class="px-4 py-3 font-medium text-gray-700 whitespace-nowrap">${r.who}</td><td class="px-4 py-3 whitespace-nowrap"><span class="tag ${TYPE_CLS[r.type] || 'tag-gray'}">${r.type}</span></td><td class="px-4 py-3 text-gray-700">${r.act}</td><td class="px-4 py-3 text-gray-500">${r.obj}</td></tr>`
+      ).join('') || '<tr><td colspan="5" class="px-4 py-8 text-center text-gray-400 text-sm">该类型暂无记录</td></tr>';
+    }
+    let simN = 0;
+    const SIMS = [
+      { type: '终审决策', act: '批量通过（终审）', obj: '3 名候选人' },
+      { type: '岗位配置', act: '保存岗位要求', obj: 'AI产品经理（阈值 0.6）' },
+      { type: 'AI 分析', act: '批量 AI 分析完成', obj: '5 条简历（成功 4 / 失败 1）' },
+    ];
+    function simulateAction() {
+      const s = SIMS[simN++ % SIMS.length];
+      auditLog.unshift({ time: nowTime(), who: '王HR', type: s.type, act: s.act, obj: s.obj });
+      renderAudit();
+      toastTip('记录已写入：' + s.act, 'ok');
+    }
+
+    function toggleMobileView() {
+      const rp = document.getElementById('right-panel');
+      rp.style.display = rp.style.display === 'none' ? '' : 'none';
+    }
+    function toastTip(msg, type) {
+      let t = document.querySelector('.toast-tip');
+      if (!t) { t = document.createElement('div'); t.className = 'toast-tip'; document.body.appendChild(t); }
+      t.textContent = msg; t.className = 'toast-tip' + (type ? ' ' + type : '');
+      requestAnimationFrame(() => t.classList.add('show'));
+      clearTimeout(t._timer);
+      t._timer = setTimeout(() => t.classList.remove('show'), 2200);
+    }
+    function showGuide() { document.getElementById('guideModal').classList.remove('modal-hidden'); }
+    function closeGuide() { document.getElementById('guideModal').classList.add('modal-hidden'); }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      drawConnections(); bindHover(); renderAudit(); showGuide();
+      document.addEventListener('keydown', e => { if (e.key === 'Escape') closeGuide(); });
+    });
+    window.addEventListener('resize', drawConnections);
+    document.getElementById('app').addEventListener('scroll', drawConnections, true);
+  </script>
+</body>
+</html>

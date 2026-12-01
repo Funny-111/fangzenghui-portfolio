@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>产品原型 - HR-SSC 智能招聘系统 · 求职者 AI 客服</title>
+  <!--
+    HR-SSC 智能招聘系统「求职者 AI 客服」页交互原型（系列 3/4）。
+    左侧访客对话界面，右侧机制设计说明，蓝色编号连线悬停双向联动。
+    支持岗位要求查询、8 位查询码进度查询；超范围触发拒答。
+  -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <style>
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", "Microsoft YaHei", sans-serif; overflow: hidden; }
+    ::-webkit-scrollbar { width: 6px; }
+    ::-webkit-scrollbar-thumb { background: #c1c1c1; border-radius: 3px; }
+
+    .proto-element { transition: all 0.2s ease; border-radius: 6px; }
+    .proto-element:hover, .proto-element.active-highlight { box-shadow: 0 0 0 2px #165DFF, 0 4px 12px rgba(22,93,255,0.15); }
+    .proto-desc { transition: all 0.2s ease; border-radius: 6px; border: 1px solid #fde68a; background-color: #fffbeb; }
+    .proto-desc:hover, .proto-desc.active-highlight { background-color: #fde68a; border-color: #d97706; }
+
+    #connections { position: absolute; top: 0; left: 0; pointer-events: none; z-index: 50; }
+    .connection-line { fill: none; stroke: #165DFF; stroke-width: 2; opacity: 0.6; }
+    .connection-line.active { stroke-width: 3; opacity: 1; }
+    .connection-label { fill: #fff; font-size: 12px; font-weight: bold; text-anchor: middle; dominant-baseline: central; }
+    .connection-label-bg { fill: #165DFF; }
+
+    .sidebar-menu-item { transition: all 0.2s; cursor: pointer; }
+    .sidebar-menu-item:hover { background-color: rgba(22,93,255,0.08); color: #165DFF; }
+    .sidebar-menu-item.active { background-color: rgba(22,93,255,0.12); color: #165DFF; border-right: 3px solid #165DFF; }
+
+    .tag { display: inline-flex; align-items: center; padding: 2px 8px; border-radius: 999px; font-size: 12px; font-weight: 500; }
+    .tag-blue { background-color: rgba(22,93,255,0.1); color: #165DFF; }
+    .tag-green { background-color: rgba(0,180,42,0.1); color: #00B42A; }
+
+    .form-input:focus { border-color: #165DFF; box-shadow: 0 0 0 3px rgba(22,93,255,0.1); outline: none; }
+    .btn-click:active { transform: scale(0.96); }
+    .chip { padding: 6px 14px; border: 1px solid #d1d5db; border-radius: 999px; font-size: 13px; color: #4b5563; cursor: pointer; transition: all .2s; background: #fff; }
+    .chip:hover { border-color: #165DFF; color: #165DFF; background: rgba(22,93,255,.04); }
+
+    .chat-row { display: flex; align-items: flex-start; }
+    .chat-row.user { justify-content: flex-end; }
+    .chat-row .bubble { max-width: 80%; padding: 10px 14px; border-radius: 12px; font-size: 13px; line-height: 1.7; white-space: pre-wrap; word-break: break-word; }
+    .chat-row.user .bubble { background: #165DFF; color: #fff; border-bottom-right-radius: 3px; }
+    .chat-row.bot .bubble { background: #fff; border: 1px solid #e5e7eb; border-bottom-left-radius: 3px; color: #333; box-shadow: 0 1px 4px rgba(23,32,54,.05); }
+    .chat-row.bot.refuse .bubble { background: #FFFBEB; border-color: #F59E0B; color: #B45309; }
+    .chat-avatar { width: 24px; height: 24px; border-radius: 50%; background: linear-gradient(135deg,#165DFF,#5A95FF); color: #fff; font-size: 10px; font-weight: 700; display: flex; align-items: center; justify-content: center; margin-right: 8px; flex-shrink: 0; }
+
+    .toast-tip { position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%) translateY(10px); background: rgba(23,32,54,.85); color: #fff; font-size: 13px; padding: 9px 18px; border-radius: 999px; opacity: 0; transition: all .25s ease; z-index: 1000; pointer-events: none; }
+    .toast-tip.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+    .modal-overlay { transition: opacity .3s ease; }
+    .modal-content { transition: transform .3s ease, opacity .3s ease; }
+    .modal-hidden { opacity: 0; pointer-events: none; }
+    .modal-hidden .modal-content { transform: scale(0.95); opacity: 0; }
+
+    .help-fab { position: fixed; left: 20px; bottom: 20px; z-index: 100; width: 44px; height: 44px; border-radius: 50%; background: #165DFF; color: #fff; display: flex; align-items: center; justify-content: center; box-shadow: 0 4px 14px rgba(22,93,255,.35); cursor: pointer; border: none; transition: transform .2s ease; }
+    .help-fab:hover { transform: scale(1.08); }
+    .guide-step { display: flex; gap: 10px; align-items: flex-start; padding: 10px 0; border-bottom: 1px solid #f3f4f6; }
+    .guide-step:last-child { border-bottom: none; }
+    .guide-num { width: 22px; height: 22px; border-radius: 50%; background: rgba(22,93,255,.1); color: #165DFF; font-size: 12px; font-weight: 700; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+
+    @media (max-width: 768px) {
+      #app { flex-direction: column; overflow-y: auto; height: auto !important; }
+      #left-panel { width: 100% !important; height: auto; }
+      #divider { display: none; }
+      #right-panel { width: 100% !important; border-top: 1px solid #e5e7eb; }
+      #connections { display: none; }
+      .mobile-toggle-btn { display: flex !important; }
+      .proto-element:not(button)[data-note]::after { content: attr(data-note); display: block; margin-top: 8px; font-size: 11px; color: #B45309; background: #FFFBEB; border: 1px dashed #F59E0B; border-radius: 6px; padding: 6px 8px; line-height: 1.5; }
+    }
+    .mobile-toggle-btn { display: none; position: fixed; bottom: 20px; right: 20px; z-index: 100; width: 48px; height: 48px; border-radius: 50%; background: #165DFF; color: white; align-items: center; justify-content: center; box-shadow: 0 4px 12px rgba(22,93,255,0.3); cursor: pointer; border: none; }
+  </style>
+</head>
+<body class="bg-gray-50">
+  <button class="mobile-toggle-btn" onclick="toggleMobileView()" title="切换：仅界面 / 界面+说明"><i class="fas fa-info"></i></button>
+  <button class="help-fab" onclick="showGuide()" title="使用说明"><i class="fas fa-question"></i></button>
+
+  <div id="app" class="flex h-screen relative">
+    <!-- 左侧：产品界面（访客视角） -->
+    <div id="left-panel" class="w-[78%] lg:w-[80%] overflow-y-auto bg-gray-50 relative">
+      <header class="bg-white border-b border-gray-200 px-6 py-3 flex items-center justify-between sticky top-0 z-10">
+        <div class="flex items-center gap-3">
+          <div class="w-8 h-8 bg-[#165DFF] rounded-lg flex items-center justify-center text-white text-sm"><i class="fas fa-robot"></i></div>
+          <h1 class="text-lg font-semibold text-gray-800">HR-SSC 智能招聘系统</h1>
+          <span class="tag tag-blue">求职者 AI 客服 · 访客对话</span>
+        </div>
+        <span class="tag tag-green"><i class="fas fa-circle text-[8px] mr-1"></i>在线</span>
+      </header>
+
+      <main class="max-w-3xl mx-auto p-5">
+        <!-- 对话区 -->
+        <div class="proto-element bg-white border border-gray-200 rounded-xl overflow-hidden" data-proto-id="1" data-note="① 只回答两类问题，超范围触发拒答">
+          <div class="px-5 py-4 border-b border-gray-100">
+            <h2 class="text-base font-semibold text-gray-800"><i class="fas fa-comments text-[#165DFF] mr-2"></i>招聘咨询</h2>
+            <p class="text-xs text-gray-400 mt-1">支持岗位要求查询与审核进度查询（8 位查询码）。</p>
+          </div>
+          <div id="chatLog" class="h-72 overflow-y-auto p-4 space-y-3 bg-gray-50"></div>
+          <div class="px-4 py-3 border-t border-gray-100 flex gap-2">
+            <input id="chatInput" class="form-input flex-1 border border-gray-300 rounded-lg px-3 py-2 text-sm" placeholder="输入问题，如：岗位有什么要求" onkeydown="if(event.key==='Enter')chatSend()">
+            <button onclick="chatSend()" class="px-5 py-2 bg-[#165DFF] text-white text-sm font-medium rounded-lg hover:bg-[#0E42D2] btn-click">发送</button>
+          </div>
+        </div>
+
+        <!-- 快捷提问 -->
+        <div class="proto-element mt-4 flex flex-wrap gap-2" data-proto-id="2" data-note="② 输入查询码可查询审核进度">
+          <span class="chip" onclick="quickAsk('岗位有什么要求？')">岗位有什么要求？</span>
+          <span class="chip" onclick="quickAsk('我的简历审核到哪一步了？查询码 15674239')">查审核进度（示例查询码）</span>
+          <span class="chip" onclick="quickAsk('我能被录用吗？')">超出范围的问题</span>
+        </div>
+
+        <!-- 服务边界声明 -->
+        <div class="proto-element mt-4 px-4 py-3 bg-amber-50 border border-amber-100 rounded-xl text-xs text-amber-700 flex items-center gap-2" data-proto-id="3" data-note="③ 拒答话术固定，不做录用承诺">
+          <i class="fas fa-shield-halved"></i>
+          服务范围：岗位要求、审核进度；不做录用承诺，结果以 HR 官方通知为准。
+        </div>
+      </main>
+    </div>
+
+    <div id="divider" class="w-px bg-gray-200 flex-shrink-0"></div>
+
+    <!-- 右侧：机制设计说明 -->
+    <div id="right-panel" class="w-[22%] lg:w-[20%] overflow-y-auto bg-[#FFFBEB] border-l border-amber-200">
+      <div class="p-4">
+        <div class="flex items-center gap-2 mb-1"><i class="fas fa-book-open text-amber-500"></i><h3 class="text-sm font-bold text-amber-800">机制设计说明</h3></div>
+        <p class="text-xs text-amber-600/80 mb-4">悬停说明项，联动高亮界面元素</p>
+
+        <div class="proto-desc p-3 mb-3" data-proto-id="1">
+          <div class="flex items-center gap-2 mb-1.5"><span class="w-5 h-5 rounded-full bg-[#165DFF] text-white text-xs font-bold flex items-center justify-center">1</span><span class="text-xs font-bold text-amber-900">能力边界约束</span></div>
+          <p class="text-xs text-amber-800/90 leading-relaxed">客服仅开放两类意图：岗位要求、审核进度；其余输入统一拒答，不生成超出范围的回答。</p>
+        </div>
+        <div class="proto-desc p-3 mb-3" data-proto-id="2">
+          <div class="flex items-center gap-2 mb-1.5"><span class="w-5 h-5 rounded-full bg-[#165DFF] text-white text-xs font-bold flex items-center justify-center">2</span><span class="text-xs font-bold text-amber-900">查询码校验</span></div>
+          <p class="text-xs text-amber-800/90 leading-relaxed">进度查询需 8 位查询码；未提供时引导补充，避免泄露他人进度。</p>
+        </div>
+        <div class="proto-desc p-3" data-proto-id="3">
+          <div class="flex items-center gap-2 mb-1.5"><span class="w-5 h-5 rounded-full bg-[#165DFF] text-white text-xs font-bold flex items-center justify-center">3</span><span class="text-xs font-bold text-amber-900">拒答话术固定</span></div>
+          <p class="text-xs text-amber-800/90 leading-relaxed">拒答内容使用固定模板并声明服务范围与官方渠道，杜绝承诺性表述。</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <svg id="connections"></svg>
+
+  <!-- 使用说明 -->
+  <div id="guideModal" class="modal-overlay modal-hidden fixed inset-0 bg-black/40 z-[950] flex items-center justify-center p-6" onclick="if(event.target===this)closeGuide()">
+    <div class="modal-content bg-white rounded-2xl w-full max-w-lg shadow-2xl">
+      <div class="px-6 py-4 border-b border-gray-100 flex items-center justify-between">
+        <h3 class="text-base font-semibold text-gray-800"><i class="fas fa-circle-info text-[#165DFF] mr-2"></i>使用说明</h3>
+        <button onclick="closeGuide()" class="w-7 h-7 rounded-lg bg-gray-100 hover:bg-gray-200 text-gray-500 flex items-center justify-center"><i class="fas fa-xmark text-sm"></i></button>
+      </div>
+      <div class="px-6 py-4">
+        <div class="guide-step"><span class="guide-num">1</span><span class="text-sm text-gray-600">蓝色数字连线连接界面与机制说明，悬停任一端联动高亮</span></div>
+        <div class="guide-step"><span class="guide-num">2</span><span class="text-sm text-gray-600">点击快捷提问或直接输入发送</span></div>
+        <div class="guide-step"><span class="guide-num">3</span><span class="text-sm text-gray-600">进度查询需 8 位查询码；超范围问题触发拒答</span></div>
+        <div class="mt-3 px-3 py-2 rounded-lg bg-amber-50 border border-amber-100 text-xs text-amber-700 flex items-center gap-1.5"><i class="fas fa-circle-info"></i>页面数据为演示数据；点击左下角「?」查看本说明。</div>
+      </div>
+      <div class="px-6 py-4 border-t border-gray-100 flex justify-end">
+        <button onclick="closeGuide()" class="px-5 py-2 bg-[#165DFF] text-white text-sm font-medium rounded-lg hover:bg-[#0E42D2] btn-click">开始使用</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    function drawConnections() {
+      const svg = document.getElementById('connections'), app = document.getElementById('app');
+      if (!svg || !app) return;
+      if (window.innerWidth <= 768) { svg.innerHTML = ''; return; }
+      const appRect = app.getBoundingClientRect();
+      svg.setAttribute('width', appRect.width); svg.setAttribute('height', appRect.height);
+      svg.setAttribute('viewBox', `0 0 ${appRect.width} ${appRect.height}`);
+      svg.style.width = appRect.width + 'px'; svg.style.height = appRect.height + 'px';
+      svg.innerHTML = '';
+      document.querySelectorAll('#left-panel .proto-element[data-proto-id]').forEach(el => {
+        const desc = document.querySelector(`#right-panel .proto-desc[data-proto-id="${el.dataset.protoId}"]`);
+        if (!desc) return;
+        const elRect = el.getBoundingClientRect(), descRect = desc.getBoundingClientRect();
+        const x1 = elRect.right - appRect.left, y1 = elRect.top + elRect.height / 2 - appRect.top;
+        const x2 = descRect.left - appRect.left, y2 = descRect.top + descRect.height / 2 - appRect.top;
+        const mx = (x1 + x2) / 2;
+        const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+        path.setAttribute('d', `M ${x1} ${y1} C ${mx} ${y1}, ${mx} ${y2}, ${x2} ${y2}`);
+        path.setAttribute('class', 'connection-line'); path.dataset.protoId = el.dataset.protoId;
+        svg.appendChild(path);
+        const cx = mx, cy = (y1 + y2) / 2;
+        const circle = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+        circle.setAttribute('cx', cx); circle.setAttribute('cy', cy); circle.setAttribute('r', 10);
+        circle.setAttribute('class', 'connection-label-bg'); circle.dataset.protoId = el.dataset.protoId;
+        svg.appendChild(circle);
+        const label = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+        label.setAttribute('x', cx); label.setAttribute('y', cy);
+        label.setAttribute('class', 'connection-label'); label.textContent = el.dataset.protoId;
+        label.dataset.protoId = el.dataset.protoId;
+        svg.appendChild(label);
+      });
+    }
+    function bindHover() {
+      document.querySelectorAll('.proto-element[data-proto-id], .proto-desc[data-proto-id]').forEach(el => {
+        el.addEventListener('mouseenter', () => setHighlight(el.dataset.protoId, true));
+        el.addEventListener('mouseleave', () => setHighlight(el.dataset.protoId, false));
+      });
+    }
+    function setHighlight(id, on) {
+      document.querySelectorAll(`#connections [data-proto-id="${id}"]`).forEach(n => {
+        if (n.classList.contains('connection-line')) n.classList.toggle('active', on);
+        else if (n.tagName === 'circle') n.classList.toggle('active-highlight', on);
+      });
+      const le = document.querySelector(`#left-panel .proto-element[data-proto-id="${id}"]`);
+      const de = document.querySelector(`.proto-desc[data-proto-id="${id}"]`);
+      [le, de].forEach(n => n && n.classList.toggle('active-highlight', on));
+    }
+
+    function appendChat(cls, t) {
+      const log = document.getElementById('chatLog');
+      const row = document.createElement('div');
+      row.className = 'chat-row ' + cls;
+      if (cls.indexOf('bot') === 0) {
+        row.innerHTML = '<div class="chat-avatar">AI</div><div class="bubble"></div>';
+        row.querySelector('.bubble').textContent = t;
+      } else {
+        row.innerHTML = '<div class="bubble"></div>';
+        row.querySelector('.bubble').textContent = t;
+      }
+      log.appendChild(row);
+      log.scrollTop = log.scrollHeight;
+    }
+    function quickAsk(q) { document.getElementById('chatInput').value = q; chatSend(); }
+    function chatSend() {
+      const input = document.getElementById('chatInput');
+      const text = input.value.trim();
+      if (!text) return;
+      appendChat('user', text); input.value = '';
+      setTimeout(() => botReply(text), 450);
+    }
+    function botReply(t) {
+      if (/要求|jd|岗位/i.test(t)) {
+        appendChat('bot', '【AI产品经理】要求如下：\n· 最低经验：3 年\n· 学历：本科及以上\n· 必须技能：RAG / Prompt Engineering / Agent、业务需求拆解为算法任务\n· 加分技能：PRD 撰写、从 0 到 1 AI 产品上线');
+      } else if (/进度|审核|查询码/i.test(t)) {
+        const m = t.match(/\d{8}/);
+        if (m) appendChat('bot', '查询码 ' + m[0] + ' 的审核进度：简历初筛已通过，当前处于 HR 终审队列（第 2 步 / 共 3 步）。审核结果以 HR 官方通知为准。');
+        else appendChat('bot', '请提供简历回执上的 8 位查询码，例如：15674239，我再为您查询审核进度。');
+      } else {
+        appendChat('bot refuse', '抱歉，我只能回答「岗位要求」与「审核进度」两类问题，无法做出录用承诺或回答其他内容。审核结果请以 HR 官方通知为准。');
+      }
+    }
+
+    function toggleMobileView() {
+      const rp = document.getElementById('right-panel');
+      rp.style.display = rp.style.display === 'none' ? '' : 'none';
+    }
+    function toastTip(msg) {
+      let t = document.querySelector('.toast-tip');
+      if (!t) { t = document.createElement('div'); t.className = 'toast-tip'; document.body.appendChild(t); }
+      t.textContent = msg;
+      requestAnimationFrame(() => t.classList.add('show'));
+      clearTimeout(t._timer);
+      t._timer = setTimeout(() => t.classList.remove('show'), 2200);
+    }
+    function showGuide() { document.getElementById('guideModal').classList.remove('modal-hidden'); }
+    function closeGuide() { document.getElementById('guideModal').classList.add('modal-hidden'); }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      drawConnections(); bindHover(); showGuide();
+      appendChat('bot', '您好，我是招聘智能客服，可解答：岗位要求、简历审核进度（需 8 位查询码）。');
+      document.addEventListener('keydown', e => { if (e.key === 'Escape') closeGuide(); });
+    });
+    window.addEventListener('resize', drawConnections);
+    document.getElementById('app').addEventListener('scroll', drawConnections, true);
+  </script>
+</body>
+</html>

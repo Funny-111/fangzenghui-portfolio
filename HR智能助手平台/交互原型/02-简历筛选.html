@@ -1,0 +1,844 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>产品原型 - HR-SSC 智能招聘系统 · 简历筛选工作台</title>
+  <!--
+    原型说明：
+    本页面为 HR-SSC 智能招聘系统「简历筛选工作台」的交互式产品原型。
+    左侧为产品界面（岗位配置 + 候选人筛选结果），右侧为功能设计说明，
+    两者通过带编号的贝塞尔曲线连线关联，鼠标悬停任一侧即可联动高亮。
+    使用方法：浏览器直接打开；手机端自动切换上下布局，可点击右下角按钮切换视图。
+  -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <style>
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", "Microsoft YaHei", sans-serif; overflow: hidden; }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #F5F7FA; }
+    ::-webkit-scrollbar-thumb { background: #c1c1c1; border-radius: 3px; }
+    ::-webkit-scrollbar-thumb:hover { background: #a8a8a8; }
+
+    /* 连线元素高亮 */
+    .proto-element { position: relative; transition: all 0.2s ease; border-radius: 6px; }
+    .proto-element:hover { box-shadow: 0 0 0 2px #165DFF, 0 4px 12px rgba(22,93,255,0.15); background-color: rgba(22,93,255,0.03); }
+    .proto-element.active-highlight { box-shadow: 0 0 0 2px #165DFF, 0 4px 12px rgba(22,93,255,0.2); background-color: rgba(22,93,255,0.05); }
+
+    .proto-desc { transition: all 0.2s ease; border-radius: 6px; border: 1px solid #fde68a; background-color: #fffbeb; }
+    .proto-desc:hover { background-color: #fef3c7; border-color: #f59e0b; box-shadow: 0 2px 8px rgba(245,158,11,0.15); }
+    .proto-desc.active-highlight { background-color: #fde68a; border-color: #d97706; box-shadow: 0 2px 8px rgba(245,158,11,0.25); }
+
+    /* SVG 连线层 */
+    #connections { position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; z-index: 50; }
+    .connection-line { fill: none; stroke: #165DFF; stroke-width: 2; opacity: 0.6; transition: all 0.2s ease; }
+    .connection-line.active { stroke-width: 3; opacity: 1; }
+    .connection-label { fill: #fff; font-size: 12px; font-weight: bold; text-anchor: middle; dominant-baseline: central; }
+    .connection-label-bg { fill: #165DFF; }
+
+    /* 菜单样式 */
+    .sidebar-menu-item { transition: all 0.2s; cursor: pointer; }
+    .sidebar-menu-item:hover { background-color: rgba(22,93,255,0.08); color: #165DFF; }
+    .sidebar-menu-item.active { background-color: rgba(22,93,255,0.12); color: #165DFF; border-right: 3px solid #165DFF; }
+
+    /* 表格 */
+    .data-table th { background-color: #F5F7FA; font-weight: 600; color: #333; }
+    .data-table tbody tr { transition: background-color 0.15s; cursor: pointer; }
+    .data-table tbody tr:hover { background-color: rgba(22,93,255,0.04); }
+    .data-table tbody tr.selected { background-color: rgba(22,93,255,0.08); }
+
+    .tag { display: inline-flex; align-items: center; padding: 2px 8px; border-radius: 999px; font-size: 12px; font-weight: 500; }
+    .tag-blue { background-color: rgba(22,93,255,0.1); color: #165DFF; }
+    .tag-green { background-color: rgba(0,180,42,0.1); color: #00B42A; }
+    .tag-red { background-color: rgba(245,63,63,0.1); color: #F53F3F; }
+    .tag-amber { background-color: rgba(217,119,6,0.1); color: #D97706; }
+    .tag-must { background-color: rgba(245,63,63,0.08); color: #F53F3F; border: 1px solid rgba(245,63,63,0.25); }
+    .tag-bonus { background-color: rgba(217,119,6,0.08); color: #D97706; border: 1px solid rgba(217,119,6,0.3); }
+
+    /* 模态框 */
+    .modal-overlay { transition: opacity 0.3s ease; }
+    .modal-content { transition: transform 0.3s ease, opacity 0.3s ease; }
+    .modal-hidden { opacity: 0; pointer-events: none; }
+    .modal-hidden .modal-content { transform: scale(0.95); opacity: 0; }
+
+    /* 响应式 */
+    @media (max-width: 768px) {
+      #app { flex-direction: column; overflow-y: auto; }
+      #left-panel { width: 100% !important; height: auto; min-height: 60vh; }
+      #divider { display: none; }
+      #right-panel { width: 100% !important; height: auto; border-top: 1px solid #e5e7eb; }
+      #connections { display: none; }
+      .mobile-toggle-btn { display: flex !important; }
+    }
+    .mobile-toggle-btn { display: none; position: fixed; bottom: 20px; right: 20px; z-index: 100; width: 48px; height: 48px; border-radius: 50%; background: #165DFF; color: white; align-items: center; justify-content: center; box-shadow: 0 4px 12px rgba(22,93,255,0.3); cursor: pointer; border: none; }
+
+    .btn-click:active { transform: scale(0.96); }
+    .form-input:focus { border-color: #165DFF; box-shadow: 0 0 0 3px rgba(22,93,255,0.1); outline: none; }
+    .progress-track { height: 8px; background: #E5E7EB; border-radius: 999px; overflow: hidden; }
+    .progress-bar { height: 100%; background: linear-gradient(90deg, #165DFF, #5A95FF); border-radius: 999px; transition: width 0.3s ease; position: relative; }
+    .progress-bar::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, transparent, rgba(255,255,255,0.4), transparent); transform: translateX(-100%); animation: shimmer 1.4s infinite; }
+    @keyframes shimmer { to { transform: translateX(100%); } }
+
+    /* 原型点击反馈 toast */
+    .toast-tip { position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%) translateY(10px); background: rgba(23,32,54,.85); color: #fff; font-size: 13px; padding: 9px 18px; border-radius: 999px; opacity: 0; transition: all .25s ease; z-index: 1000; pointer-events: none; }
+    .toast-tip.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+    .toast-tip.ok { background: #00B42A; }
+    .toast-tip.err { background: #F53F3F; }
+
+    /* 客服对话气泡 */
+    .chat-row { display: flex; align-items: flex-start; }
+    .chat-row.user { justify-content: flex-end; }
+    .chat-row .bubble { max-width: 80%; padding: 10px 14px; border-radius: 12px; font-size: 13px; line-height: 1.7; white-space: pre-wrap; word-break: break-word; }
+    .chat-row.user .bubble { background: #165DFF; color: #fff; border-bottom-right-radius: 3px; }
+    .chat-row.bot .bubble { background: #fff; border: 1px solid #e5e7eb; border-bottom-left-radius: 3px; color: #333; box-shadow: 0 1px 4px rgba(23,32,54,.05); }
+    .chat-row.bot.refuse .bubble { background: #FFFBEB; border-color: #F59E0B; color: #B45309; }
+    .chat-avatar { width: 24px; height: 24px; border-radius: 50%; background: linear-gradient(135deg,#165DFF,#5A95FF); color: #fff; font-size: 10px; font-weight: 700; display: flex; align-items: center; justify-content: center; margin-right: 8px; flex-shrink: 0; }
+
+    /* 使用指南 */
+    .help-fab { position: fixed; left: 20px; bottom: 20px; z-index: 100; width: 44px; height: 44px; border-radius: 50%; background: #165DFF; color: #fff; font-size: 17px; display: flex; align-items: center; justify-content: center; box-shadow: 0 4px 14px rgba(22,93,255,.35); cursor: pointer; border: none; transition: transform .2s ease; }
+    .help-fab:hover { transform: scale(1.08); }
+    .guide-step { display: flex; gap: 10px; align-items: flex-start; padding: 10px 0; border-bottom: 1px solid #f3f4f6; }
+    .guide-step:last-child { border-bottom: none; }
+    .guide-num { width: 22px; height: 22px; border-radius: 50%; background: rgba(22,93,255,.1); color: #165DFF; font-size: 12px; font-weight: 700; display: flex; align-items: center; justify-content: center; flex-shrink: 0; margin-top: 1px; }
+
+    /* 批量按钮禁用态 */
+    .btn-disabled { opacity: .45; cursor: not-allowed; }
+    .btn-disabled:hover { border-color: #d1d5db !important; color: #374151 !important; }
+
+    /* 视图切换平滑过渡 */
+    #right-panel { transition: opacity .25s ease, transform .25s ease; }
+    .fade-out { opacity: 0; transform: translateY(8px); }
+
+    /* 移动端：元素下方简短说明（SKILL.md 规范；按钮类元素的说明放所属工具栏下方） */
+    @media (max-width: 768px) {
+      .proto-element:not(button)[data-note]::after { content: attr(data-note); display: block; margin-top: 8px; font-size: 11px; color: #B45309; background: #FFFBEB; border: 1px dashed #F59E0B; border-radius: 6px; padding: 6px 8px; line-height: 1.5; }
+    }
+  </style>
+</head>
+<body class="bg-gray-50">
+
+  <!-- 移动端切换按钮 -->
+  <button class="mobile-toggle-btn" id="mobileToggle" onclick="toggleMobileView()" title="切换：仅界面 / 界面+说明" aria-label="切换说明视图">
+    <i class="fas fa-info"></i>
+  </button>
+
+  <!-- 帮助按钮（常驻，随时重看使用指南） -->
+  <button class="help-fab" onclick="showGuide()" title="使用指南" aria-label="使用指南">
+    <i class="fas fa-question"></i>
+  </button>
+
+  <!-- 使用指南弹窗 -->
+  <div id="guideModal" class="modal-overlay modal-hidden fixed inset-0 bg-black/40 z-[950] flex items-center justify-center p-6" onclick="if(event.target===this)closeGuide()">
+    <div class="modal-content bg-white rounded-2xl w-full max-w-lg shadow-2xl">
+      <div class="px-6 py-4 border-b border-gray-100 flex items-center justify-between">
+        <h3 class="text-base font-semibold text-gray-800"><i class="fas fa-circle-info text-[#165DFF] mr-2"></i>使用说明</h3>
+        <button onclick="closeGuide()" class="w-7 h-7 rounded-lg bg-gray-100 hover:bg-gray-200 text-gray-500 flex items-center justify-center"><i class="fas fa-xmark text-sm"></i></button>
+      </div>
+      <div class="px-6 py-4">
+        <div class="guide-step"><span class="guide-num">1</span><span class="text-sm text-gray-600">左侧菜单切换页面：岗位配置 / 简历筛选 / AI 客服 / 操作记录</span></div>
+        <div class="guide-step"><span class="guide-num">2</span><span class="text-sm text-gray-600">蓝色数字连线连接界面与设计说明，悬停任一端联动高亮</span></div>
+        <div class="guide-step"><span class="guide-num">3</span><span class="text-sm text-gray-600">全部按钮与表单可操作，岗位配置保存后即时生效</span></div>
+        <div class="guide-step"><span class="guide-num">4</span><span class="text-sm text-gray-600">客服页支持岗位要求与审核进度查询，超范围触发拒答</span></div>
+        <div class="mt-3 px-3 py-2 rounded-lg bg-amber-50 border border-amber-100 text-xs text-amber-700 flex items-center gap-1.5">
+          <i class="fas fa-circle-info"></i>页面数据为演示数据；点击左下角「?」查看本说明。
+        </div>
+      </div>
+      <div class="px-6 py-4 border-t border-gray-100 flex justify-end">
+        <button onclick="closeGuide()" class="px-5 py-2 bg-[#165DFF] text-white text-sm font-medium rounded-lg hover:bg-[#0E42D2] btn-click">开始使用</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 主容器 -->
+  <div id="app" class="flex h-screen relative">
+
+    <!-- 左侧：产品界面 -->
+    <div id="left-panel" class="w-[78%] lg:w-[80%] overflow-y-auto bg-gray-50 relative">
+
+      <!-- 顶部导航栏 -->
+      <header class="bg-white border-b border-gray-200 px-6 py-3 flex items-center justify-between sticky top-0 z-10">
+        <div class="flex items-center gap-3">
+          <div class="w-8 h-8 bg-[#165DFF] rounded-lg flex items-center justify-center text-white font-bold text-sm">
+            <i class="fas fa-robot"></i>
+          </div>
+          <h1 class="text-lg font-semibold text-gray-800">HR-SSC 智能招聘系统</h1>
+          <span class="tag tag-blue">简历筛选 · 招聘业务模块</span>
+        </div>
+        <div class="flex items-center gap-4">
+          <span class="text-sm text-gray-600"><i class="fas fa-user-circle mr-1"></i> 王HR（管理员）</span>
+          <div class="relative">
+            <button onclick="toggleBell()" class="text-gray-500 hover:text-gray-700 btn-click"><i class="fas fa-bell"></i></button>
+            <div id="bellPanel" class="hidden absolute right-0 top-9 w-72 bg-white border border-gray-200 rounded-xl shadow-xl z-50 overflow-hidden">
+              <div class="px-4 py-2.5 border-b border-gray-100 text-sm font-semibold text-gray-700 flex items-center gap-2"><i class="fas fa-bell text-[#165DFF]"></i>通知</div>
+              <div class="px-4 py-3 text-xs text-gray-600 border-b border-gray-50 hover:bg-gray-50 cursor-pointer">
+                <b>3 名候选人待复核</b>
+                <div class="text-gray-400 mt-0.5">置信度低于阈值 0.6，需人工终审</div>
+              </div>
+              <div class="px-4 py-3 text-xs text-gray-600 hover:bg-gray-50 cursor-pointer">
+                <b>AI 引擎状态正常</b>
+                <div class="text-gray-400 mt-0.5">LLM 通道健康，降级机制未触发</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <div class="flex">
+        <!-- 侧边菜单 -->
+        <aside class="w-52 bg-white border-r border-gray-200 min-h-[calc(100vh-56px)]">
+          <nav class="py-4">
+            <div class="px-4 mb-2 text-xs font-semibold text-gray-400 uppercase tracking-wider">招聘业务</div>
+            <div class="sidebar-menu-item px-4 py-2.5 flex items-center gap-3 text-gray-700" data-view="config" onclick="navTo('config')">
+              <i class="fas fa-bullseye w-5 text-center"></i><span class="text-sm">岗位配置</span>
+            </div>
+            <div class="sidebar-menu-item active px-4 py-2.5 flex items-center gap-3 text-gray-700" data-view="filter" onclick="navTo('filter')">
+              <i class="fas fa-filter w-5 text-center"></i><span class="text-sm">简历筛选</span>
+            </div>
+            <div class="sidebar-menu-item px-4 py-2.5 flex items-center gap-3 text-gray-700" data-view="chat" onclick="navTo('chat')">
+              <i class="fas fa-comments w-5 text-center"></i><span class="text-sm">求职者 AI 客服</span>
+            </div>
+            <div class="px-4 mb-2 mt-4 text-xs font-semibold text-gray-400 uppercase tracking-wider">系统</div>
+            <div class="sidebar-menu-item px-4 py-2.5 flex items-center gap-3 text-gray-700" data-view="audit" onclick="navTo('audit')">
+              <i class="fas fa-history w-5 text-center"></i><span class="text-sm">操作记录</span>
+            </div>
+          </nav>
+          <div class="px-4 py-3 border-t border-gray-100 text-xs text-gray-400 leading-relaxed">
+            内部系统 · 仅限授权用户使用
+          </div>
+        </aside>
+
+        <!-- 主内容区 -->
+        <main class="flex-1 p-5 min-w-0">
+
+          <!-- 视图：简历筛选（默认） -->
+          <div id="view-filter" class="space-y-5">
+
+          <!-- AI 引擎状态横幅 -->
+          <div class="proto-element bg-white border border-gray-200 rounded-xl p-4 flex items-center gap-3" data-proto-id="1" data-note="① 三层筛选：规则门槛 → LLM 语义判定 → 规则算分，可自动降级">
+            <div class="w-10 h-10 rounded-lg bg-[#165DFF] text-white flex items-center justify-center flex-shrink-0">
+              <i class="fas fa-layer-group"></i>
+            </div>
+            <div class="min-w-0">
+              <div class="text-sm font-semibold text-gray-800">三层筛选引擎已就绪</div>
+              <div class="text-xs text-gray-500 mt-0.5">第一层 硬性门槛（规则）→ 第二层 语义判定（LLM）→ 第三层 规则算分，AI 结论仅作建议，HR 终审</div>
+            </div>
+            <span class="tag tag-green ml-auto flex-shrink-0"><i class="fas fa-circle text-[8px] mr-1"></i>运行中</span>
+          </div>
+
+          <!-- 岗位要求卡片 -->
+          <div class="bg-white border border-gray-200 rounded-xl p-5">
+            <div class="flex items-center justify-between mb-4">
+              <h2 class="text-base font-semibold text-gray-800"><i class="fas fa-bullseye text-[#165DFF] mr-2"></i>岗位要求 · <span id="jobNameView">AI产品经理</span></h2>
+              <button onclick="navTo('config')" class="text-sm text-[#165DFF] hover:underline btn-click"><i class="fas fa-edit mr-1"></i>编辑</button>
+            </div>
+            <div class="grid grid-cols-3 gap-4 mb-4">
+              <div class="bg-gray-50 rounded-lg p-3">
+                <div class="text-xs text-gray-500 mb-1">最低经验</div>
+                <div class="text-sm font-semibold text-gray-800" id="cfgExpView">3 年</div>
+              </div>
+              <div class="bg-gray-50 rounded-lg p-3">
+                <div class="text-xs text-gray-500 mb-1">最低学历</div>
+                <div class="text-sm font-semibold text-gray-800" id="cfgEduView">本科及以上</div>
+              </div>
+              <div class="proto-element bg-gray-50 rounded-lg p-3" data-proto-id="2" data-note="② 低于阈值的结论一律转人工复核">
+                <div class="text-xs text-gray-500 mb-1">置信度阈值</div>
+                <div class="text-sm font-semibold text-gray-800" id="cfgThrView">0.6 <i class="fas fa-shield-halved text-[#165DFF] ml-1" title="低于阈值 → 待复核"></i></div>
+              </div>
+            </div>
+            <div class="text-xs text-gray-500 mb-2">技能要求</div>
+            <div class="flex flex-wrap gap-2" id="viewSkillTags">
+              <span class="tag tag-must"><i class="fas fa-thumbtack mr-1"></i>RAG / Prompt Engineering / Agent</span>
+              <span class="tag tag-must"><i class="fas fa-thumbtack mr-1"></i>业务需求拆解为算法任务</span>
+              <span class="tag tag-bonus"><i class="fas fa-plus mr-1"></i>PRD 撰写</span>
+              <span class="tag tag-bonus"><i class="fas fa-plus mr-1"></i>从 0 到 1 AI 产品上线</span>
+              <button onclick="navTo('config','cfgSkill')" class="text-xs text-gray-400 hover:text-[#165DFF] btn-click"><i class="fas fa-plus mr-1"></i>添加技能</button>
+            </div>
+          </div>
+
+          <!-- 候选人列表 -->
+          <div class="bg-white border border-gray-200 rounded-xl overflow-hidden">
+            <div class="px-5 py-4 flex items-center justify-between border-b border-gray-100">
+              <h2 class="text-base font-semibold text-gray-800">
+                <i class="fas fa-users text-[#165DFF] mr-2"></i>候选人筛选结果
+                <span class="text-sm font-normal text-gray-400 ml-2">共 5 人 · 已选 <span id="selCount">0</span> 人</span>
+              </h2>
+              <div class="flex gap-2">
+                <button onclick="openModal()" class="proto-element px-4 py-2 bg-[#165DFF] text-white text-sm font-medium rounded-lg hover:bg-[#0E42D2] btn-click transition-colors" data-proto-id="3" data-note="③ SSE 流式进度，单条失败不中断">
+                  <i class="fas fa-bolt mr-1.5"></i>全部 AI 分析
+                </button>
+                <button id="batchPass" onclick="batchPass()" class="proto-element btn-disabled px-4 py-2 border border-gray-300 text-gray-700 text-sm font-medium rounded-lg hover:border-[#165DFF] hover:text-[#165DFF] btn-click transition-colors" data-proto-id="4" data-note="④ 勾选后批量决策，操作全程留痕">
+                  <i class="fas fa-user-check mr-1.5"></i>批量通过
+                </button>
+              </div>
+              <div class="md:hidden text-[11px] text-amber-700 bg-[#FFFBEB] border border-dashed border-amber-400 rounded-md px-2 py-1.5 mt-2 leading-relaxed">③ SSE 流式进度，单条失败不中断　④ 勾选后批量决策，全程留痕</div>
+            </div>
+            <table class="data-table w-full text-sm">
+              <thead>
+                <tr class="text-left text-gray-500">
+                  <th class="px-4 py-2.5 w-10"><input type="checkbox" id="selAll" class="accent-[#165DFF]" onchange="toggleSelectAll(this)"></th>
+                  <th class="px-4 py-2.5">候选人</th>
+                  <th class="px-4 py-2.5">匹配技能</th>
+                  <th class="px-4 py-2.5">AI 评分</th>
+                  <th class="px-4 py-2.5">置信度</th>
+                  <th class="px-4 py-2.5">结论（HR 终审）</th>
+                </tr>
+              </thead>
+              <tbody id="candBody">
+                <tr class="border-t border-gray-100" onclick="toggleRow(this)">
+                  <td class="px-4 py-3"><input type="checkbox" class="row-check accent-[#165DFF]" onclick="event.stopPropagation()"></td>
+                  <td class="px-4 py-3"><div class="font-medium text-gray-800">张明</div><div class="text-xs text-gray-400">5 年 · 硕士</div></td>
+                  <td class="px-4 py-3"><div class="flex gap-1 flex-wrap"><span class="tag tag-green">RAG</span><span class="tag tag-green">Agent</span><span class="tag tag-green">PRD</span></div></td>
+                  <td class="px-4 py-3"><span class="text-green-600 font-bold">92</span></td>
+                  <td class="px-4 py-3"><span class="tag tag-green">0.91</span></td>
+                  <td class="px-4 py-3"><span class="tag tag-green"><i class="fas fa-check mr-1"></i>通过</span></td>
+                </tr>
+                <tr class="border-t border-gray-100" onclick="toggleRow(this)">
+                  <td class="px-4 py-3"><input type="checkbox" class="row-check accent-[#165DFF]" onclick="event.stopPropagation()"></td>
+                  <td class="px-4 py-3"><div class="font-medium text-gray-800">李雪</div><div class="text-xs text-gray-400">4 年 · 本科</div></td>
+                  <td class="px-4 py-3"><div class="flex gap-1 flex-wrap"><span class="tag tag-green">PRD</span><span class="tag tag-red">Agent 证据不足</span></div></td>
+                  <td class="px-4 py-3"><span class="text-amber-600 font-bold">78</span></td>
+                  <td class="px-4 py-3"><span class="tag tag-amber">0.55</span></td>
+                  <td class="px-4 py-3"><span class="tag tag-amber"><i class="fas fa-eye mr-1"></i>待复核</span></td>
+                </tr>
+                <tr class="border-t border-gray-100" onclick="toggleRow(this)">
+                  <td class="px-4 py-3"><input type="checkbox" class="row-check accent-[#165DFF]" onclick="event.stopPropagation()"></td>
+                  <td class="px-4 py-3"><div class="font-medium text-gray-800">王浩</div><div class="text-xs text-gray-400">3 年 · 本科</div></td>
+                  <td class="px-4 py-3"><div class="flex gap-1 flex-wrap"><span class="tag tag-red">缺少 RAG / Agent</span></div></td>
+                  <td class="px-4 py-3"><span class="text-red-500 font-bold">61</span></td>
+                  <td class="px-4 py-3"><span class="tag tag-green">0.88</span></td>
+                  <td class="px-4 py-3"><span class="tag tag-red"><i class="fas fa-xmark mr-1"></i>淘汰</span></td>
+                </tr>
+                <tr class="border-t border-gray-100" onclick="toggleRow(this)">
+                  <td class="px-4 py-3"><input type="checkbox" class="row-check accent-[#165DFF]" onclick="event.stopPropagation()"></td>
+                  <td class="px-4 py-3"><div class="font-medium text-gray-800">陈思远</div><div class="text-xs text-gray-400">5 年 · 硕士</div></td>
+                  <td class="px-4 py-3"><div class="flex gap-1 flex-wrap"><span class="tag tag-green">RAG</span><span class="tag tag-green">Agent</span><span class="tag tag-green">需求拆解</span></div></td>
+                  <td class="px-4 py-3"><span class="text-green-600 font-bold">88</span></td>
+                  <td class="px-4 py-3"><span class="tag tag-green">0.86</span></td>
+                  <td class="px-4 py-3"><span class="tag tag-green"><i class="fas fa-check mr-1"></i>通过</span></td>
+                </tr>
+                <tr class="border-t border-gray-100" onclick="toggleRow(this)">
+                  <td class="px-4 py-3"><input type="checkbox" class="row-check accent-[#165DFF]" onclick="event.stopPropagation()"></td>
+                  <td class="px-4 py-3"><div class="font-medium text-gray-800">赵小琳</div><div class="text-xs text-gray-400">4 年 · 本科</div></td>
+                  <td class="px-4 py-3"><div class="flex gap-1 flex-wrap"><span class="tag tag-green">PRD</span><span class="tag tag-red">Agent 证据不足</span></div></td>
+                  <td class="px-4 py-3"><span class="text-gray-500 font-bold">74</span></td>
+                  <td class="px-4 py-3"><span class="tag tag-amber">0.68</span></td>
+                  <td class="px-4 py-3"><span class="tag tag-amber"><i class="fas fa-eye mr-1"></i>待复核</span> <span class="tag" style="background:#F5F7FA;color:#666;"><i class="fas fa-triangle-exclamation mr-1"></i>AI 超时 · 已降级规则引擎</span></td>
+                </tr>
+              </tbody>
+            </table>
+            <div class="px-5 py-3 bg-gray-50 border-t border-gray-100 text-xs text-gray-400 flex items-center gap-2">
+              <i class="fas fa-circle-info"></i>
+              AI 结论仅为建议；终审决策由 HR 作出，操作全程留痕。
+            </div>
+          </div>
+          </div><!-- /view-filter -->
+
+          <!-- 视图：岗位配置 -->
+          <div id="view-config" class="hidden">
+            <div class="bg-white border border-gray-200 rounded-xl p-5 max-w-3xl">
+              <div class="flex items-center justify-between mb-4">
+                <h2 class="text-base font-semibold text-gray-800"><i class="fas fa-bullseye text-[#165DFF] mr-2"></i>岗位配置</h2>
+                <span class="tag tag-blue">保存后即时生效</span>
+              </div>
+              <div class="grid grid-cols-2 gap-4">
+                <div>
+                  <label class="text-xs text-gray-500 block mb-1.5">岗位名称 <span class="text-red-500">*</span></label>
+                  <input id="cfgName" class="form-input w-full border border-gray-300 rounded-lg px-3 py-2 text-sm" placeholder="如：AI产品经理">
+                </div>
+                <div>
+                  <label class="text-xs text-gray-500 block mb-1.5">置信度阈值（0–1）</label>
+                  <input id="cfgThr" class="form-input w-full border border-gray-300 rounded-lg px-3 py-2 text-sm" placeholder="0.6">
+                </div>
+                <div>
+                  <label class="text-xs text-gray-500 block mb-1.5">最低经验（年，0 = 不限）</label>
+                  <input id="cfgExp" type="number" min="0" class="form-input w-full border border-gray-300 rounded-lg px-3 py-2 text-sm" placeholder="如 3">
+                </div>
+                <div>
+                  <label class="text-xs text-gray-500 block mb-1.5">最低学历</label>
+                  <select id="cfgEdu" class="form-input w-full border border-gray-300 rounded-lg px-3 py-2 text-sm bg-white">
+                    <option>不限</option>
+                    <option>大专及以上</option>
+                    <option>本科及以上</option>
+                    <option>硕士及以上</option>
+                  </select>
+                </div>
+              </div>
+              <div class="mt-4">
+                <label class="text-xs text-gray-500 block mb-1.5">技能要求</label>
+                <div class="flex gap-2 mb-2">
+                  <input id="cfgSkill" class="form-input flex-1 border border-gray-300 rounded-lg px-3 py-2 text-sm" placeholder="输入技能，如 RAG" onkeydown="if(event.key==='Enter')addSkillCfg()">
+                  <select id="cfgSkillType" class="border border-gray-300 rounded-lg px-2 text-sm bg-white">
+                    <option value="must">必须</option>
+                    <option value="bonus">加分</option>
+                  </select>
+                  <button onclick="addSkillCfg()" class="px-4 py-2 bg-[#165DFF] text-white text-sm rounded-lg hover:bg-[#0E42D2] btn-click">添加</button>
+                </div>
+                <div id="cfgSkillTags" class="flex flex-wrap gap-2"></div>
+              </div>
+              <div class="mt-4">
+                <label class="text-xs text-gray-500 block mb-1.5">约束边界（风险机制 / 异常判断）</label>
+                <textarea id="cfgConstraints" rows="3" class="form-input w-full border border-gray-300 rounded-lg px-3 py-2 text-sm" placeholder="例：简历信息不完整时标记为待复核"></textarea>
+              </div>
+              <div class="mt-5 flex gap-2">
+                <button onclick="saveJob()" class="px-5 py-2 bg-[#165DFF] text-white text-sm font-medium rounded-lg hover:bg-[#0E42D2] btn-click"><i class="fas fa-floppy-disk mr-1.5"></i>保存岗位要求</button>
+                <button onclick="navTo('filter')" class="px-5 py-2 border border-gray-300 text-gray-600 text-sm rounded-lg hover:bg-gray-50 btn-click">返回筛选</button>
+              </div>
+              <div class="mt-4 text-xs text-gray-400 leading-relaxed"><i class="fas fa-circle-info mr-1"></i>保存写入操作记录；低于阈值的 AI 结论一律转人工复核。</div>
+            </div>
+          </div>
+
+          <!-- 视图：求职者 AI 客服 -->
+          <div id="view-chat" class="hidden">
+            <div class="bg-white border border-gray-200 rounded-xl overflow-hidden max-w-3xl mx-auto">
+              <div class="px-5 py-4 border-b border-gray-100">
+                <h2 class="text-base font-semibold text-gray-800"><i class="fas fa-comments text-[#165DFF] mr-2"></i>求职者 AI 客服</h2>
+                <p class="text-xs text-gray-400 mt-1">支持岗位要求查询与审核进度查询（8 位查询码）。</p>
+              </div>
+              <div id="chatLog" class="h-80 overflow-y-auto p-4 space-y-3 bg-gray-50"></div>
+              <div class="px-4 py-3 border-t border-gray-100 flex gap-2">
+                <input id="chatInput" class="form-input flex-1 border border-gray-300 rounded-lg px-3 py-2 text-sm" placeholder="输入问题，如：岗位有什么要求" onkeydown="if(event.key==='Enter')chatSend()">
+                <button onclick="chatSend()" class="px-5 py-2 bg-[#165DFF] text-white text-sm font-medium rounded-lg hover:bg-[#0E42D2] btn-click">发送</button>
+              </div>
+              <div class="px-4 py-2.5 bg-amber-50 border-t border-amber-100 text-xs text-amber-700 flex items-center gap-1.5"><i class="fas fa-shield-halved"></i>服务范围：岗位要求、审核进度；不做录用承诺，结果以 HR 官方通知为准。</div>
+            </div>
+          </div>
+
+          <!-- 视图：操作记录 -->
+          <div id="view-audit" class="hidden">
+            <div class="bg-white border border-gray-200 rounded-xl overflow-hidden">
+              <div class="px-5 py-4 border-b border-gray-100 flex items-center justify-between">
+                <h2 class="text-base font-semibold text-gray-800"><i class="fas fa-history text-[#165DFF] mr-2"></i>操作记录</h2>
+                <span class="tag" style="background:#F5F7FA;color:#666;">共 <span id="auditCount">0</span> 条</span>
+              </div>
+              <table class="data-table w-full text-sm">
+                <thead>
+                  <tr class="text-left text-gray-500">
+                    <th class="px-4 py-2.5">时间</th>
+                    <th class="px-4 py-2.5">操作人</th>
+                    <th class="px-4 py-2.5">操作</th>
+                    <th class="px-4 py-2.5">对象</th>
+                  </tr>
+                </thead>
+                <tbody id="auditBody"></tbody>
+              </table>
+              <div class="px-5 py-3 bg-gray-50 border-t border-gray-100 text-xs text-gray-400"><i class="fas fa-circle-info mr-1"></i>全部操作实时留痕，支持审计回溯。</div>
+            </div>
+          </div>
+        </main>
+      </div>
+    </div>
+
+    <!-- 分隔线 -->
+    <div id="divider" class="w-px bg-gray-200 flex-shrink-0"></div>
+
+    <!-- 右侧：功能设计说明 -->
+    <div id="right-panel" class="w-[22%] lg:w-[20%] overflow-y-auto bg-[#FFFBEB] border-l border-amber-200">
+      <div class="p-4">
+        <div class="flex items-center gap-2 mb-1">
+          <i class="fas fa-book-open text-amber-500"></i>
+          <h3 class="text-sm font-bold text-amber-800">功能设计说明</h3>
+        </div>
+        <p class="text-xs text-amber-600/80 mb-4">悬停说明项，联动高亮界面元素</p>
+
+        <div class="proto-desc p-3 mb-3" data-proto-id="1">
+          <div class="flex items-center gap-2 mb-1.5">
+            <span class="w-5 h-5 rounded-full bg-[#165DFF] text-white text-xs font-bold flex items-center justify-center flex-shrink-0">1</span>
+            <span class="text-xs font-bold text-amber-900">三层筛选引擎</span>
+          </div>
+          <p class="text-xs text-amber-800/90 leading-relaxed">硬性门槛（规则）→ 语义判定（LLM）→ 规则算分；分层可解释，LLM 不可用时自动回退规则引擎。</p>
+        </div>
+
+        <div class="proto-desc p-3 mb-3" data-proto-id="2">
+          <div class="flex items-center gap-2 mb-1.5">
+            <span class="w-5 h-5 rounded-full bg-[#165DFF] text-white text-xs font-bold flex items-center justify-center flex-shrink-0">2</span>
+            <span class="text-xs font-bold text-amber-900">置信度阈值风控</span>
+          </div>
+          <p class="text-xs text-amber-800/90 leading-relaxed">AI 结论附带置信度；低于阈值不直接淘汰，一律转人工复核。</p>
+        </div>
+
+        <div class="proto-desc p-3 mb-3" data-proto-id="3">
+          <div class="flex items-center gap-2 mb-1.5">
+            <span class="w-5 h-5 rounded-full bg-[#165DFF] text-white text-xs font-bold flex items-center justify-center flex-shrink-0">3</span>
+            <span class="text-xs font-bold text-amber-900">批量 AI 分析（SSE）</span>
+          </div>
+          <p class="text-xs text-amber-800/90 leading-relaxed">SSE 流式推送逐条进度；单条失败不中断批次，结束汇总成功/失败数。</p>
+        </div>
+
+        <div class="proto-desc p-3" data-proto-id="4">
+          <div class="flex items-center gap-2 mb-1.5">
+            <span class="w-5 h-5 rounded-full bg-[#165DFF] text-white text-xs font-bold flex items-center justify-center flex-shrink-0">4</span>
+            <span class="text-xs font-bold text-amber-900">人工终审兜底</span>
+          </div>
+          <p class="text-xs text-amber-800/90 leading-relaxed">AI 仅输出建议；通过/淘汰/转复核由 HR 决策，全部操作留痕可审计。</p>
+        </div>
+
+        <div class="mt-4 p-3 rounded-lg bg-amber-100/60 border border-amber-200">
+          <div class="text-xs font-bold text-amber-800 mb-1"><i class="fas fa-lightbulb mr-1"></i>设计原则</div>
+          <p class="text-xs text-amber-700/90 leading-relaxed">AI 提效不越权：证据不足显式标记，拒绝编造；关键决策保留人工通道。</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SVG 连线层 -->
+  <svg id="connections"></svg>
+
+  <!-- AI 分析进度模态框 -->
+  <div id="progressModal" class="modal-overlay modal-hidden fixed inset-0 bg-black/40 z-[900] flex items-center justify-center p-6" onclick="if(event.target===this)closeModal()">
+    <div class="modal-content bg-white rounded-2xl w-full max-w-md shadow-2xl">
+      <div class="px-6 py-4 border-b border-gray-100 flex items-center justify-between">
+        <h3 class="text-base font-semibold text-gray-800"><i class="fas fa-bolt text-[#165DFF] mr-2"></i>批量 AI 分析进行中</h3>
+        <button onclick="closeModal()" class="w-7 h-7 rounded-lg bg-gray-100 hover:bg-gray-200 text-gray-500 flex items-center justify-center"><i class="fas fa-xmark text-sm"></i></button>
+      </div>
+      <div class="px-6 py-5">
+        <div class="flex justify-between text-sm text-gray-600 mb-2">
+          <span id="progressText">准备分析 5 条简历…</span>
+          <span id="progressPct" class="font-semibold text-[#165DFF]">0%</span>
+        </div>
+        <div class="progress-track"><div class="progress-bar" id="progressBar" style="width:0%"></div></div>
+        <div class="mt-4 text-xs text-gray-400 leading-relaxed">
+          <i class="fas fa-circle-info mr-1"></i>SSE 流式推送；单条失败不中断，完成后汇总结果。
+        </div>
+        <div class="mt-5 flex justify-end">
+          <button onclick="closeModal()" class="px-4 py-2 text-sm text-gray-600 border border-gray-300 rounded-lg hover:bg-gray-50 btn-click">后台运行</button>
+          <button onclick="finishDemo()" class="px-4 py-2 text-sm bg-[#165DFF] text-white rounded-lg hover:bg-[#0E42D2] btn-click ml-2">跳到结果</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /* ---------- 连线绘制 ---------- */
+    function drawConnections() {
+      const svg = document.getElementById('connections');
+      const app = document.getElementById('app');
+      if (!svg || !app) return;
+      if (window.innerWidth <= 768) { svg.innerHTML = ''; return; }
+
+      const appRect = app.getBoundingClientRect();
+      svg.setAttribute('width', appRect.width);
+      svg.setAttribute('height', appRect.height);
+      svg.setAttribute('viewBox', `0 0 ${appRect.width} ${appRect.height}`);
+      svg.style.width = appRect.width + 'px';
+      svg.style.height = appRect.height + 'px';
+      svg.innerHTML = '';
+
+      document.querySelectorAll('#left-panel .proto-element[data-proto-id]').forEach(el => {
+        const id = el.dataset.protoId;
+        const desc = document.querySelector(`#right-panel .proto-desc[data-proto-id="${id}"]`);
+        if (!desc) return;
+
+        const elRect = el.getBoundingClientRect();
+        const descRect = desc.getBoundingClientRect();
+        const x1 = elRect.right - appRect.left;
+        const y1 = elRect.top + elRect.height / 2 - appRect.top;
+        const x2 = descRect.left - appRect.left;
+        const y2 = descRect.top + descRect.height / 2 - appRect.top;
+        const mx = (x1 + x2) / 2;
+
+        const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+        path.setAttribute('d', `M ${x1} ${y1} C ${mx} ${y1}, ${mx} ${y2}, ${x2} ${y2}`);
+        path.setAttribute('class', 'connection-line');
+        path.dataset.protoId = id;
+        svg.appendChild(path);
+
+        // 编号标签（放在曲线中点附近）
+        const cx = mx, cy = (y1 + y2) / 2;
+        const circle = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+        circle.setAttribute('cx', cx); circle.setAttribute('cy', cy); circle.setAttribute('r', 10);
+        circle.setAttribute('class', 'connection-label-bg');
+        circle.dataset.protoId = id;
+        svg.appendChild(circle);
+
+        const label = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+        label.setAttribute('x', cx); label.setAttribute('y', cy);
+        label.setAttribute('class', 'connection-label');
+        label.textContent = id;
+        label.dataset.protoId = id;
+        svg.appendChild(label);
+      });
+    }
+
+    /* ---------- 双向悬停联动 ---------- */
+    function setHighlight(id, on) {
+      const line = svgQuery(`.connection-line[data-proto-id="${id}"]`);
+      const labelBg = svgQuery(`.connection-label-bg[data-proto-id="${id}"]`);
+      const label = svgQuery(`.connection-label[data-proto-id="${id}"]`);
+      const leftEl = document.querySelector(`#left-panel .proto-element[data-proto-id="${id}"]`);
+      const desc = document.querySelector(`.proto-desc[data-proto-id="${id}"]`);
+      [line, labelBg, label, leftEl, desc].forEach(n => {
+        if (!n) return;
+        if (n.classList.contains('connection-line')) n.classList.toggle('active', on);
+        else n.classList.toggle('active-highlight', on);
+      });
+    }
+    function svgQuery(sel) { return document.querySelector(`#connections ${sel}`); }
+
+    function bindHover() {
+      document.querySelectorAll('.proto-element[data-proto-id], .proto-desc[data-proto-id]').forEach(el => {
+        el.addEventListener('mouseenter', () => setHighlight(el.dataset.protoId, true));
+        el.addEventListener('mouseleave', () => setHighlight(el.dataset.protoId, false));
+      });
+    }
+
+    /* ---------- 交互逻辑 ---------- */
+    function toggleRow(tr) {
+      tr.classList.toggle('selected');
+      const cb = tr.querySelector('.row-check');
+      cb.checked = tr.classList.contains('selected');
+      updateSelCount();
+    }
+    function toggleSelectAll(master) {
+      document.querySelectorAll('#candBody tr').forEach(tr => {
+        tr.classList.toggle('selected', master.checked);
+        tr.querySelector('.row-check').checked = master.checked;
+      });
+      updateSelCount();
+    }
+    function updateSelCount() {
+      const n = document.querySelectorAll('#candBody tr.selected').length;
+      document.getElementById('selCount').textContent = n;
+      const btn = document.getElementById('batchPass');
+      if (btn) btn.classList.toggle('btn-disabled', n === 0);
+    }
+
+    /* ---------- 原型 stub 反馈（所有可点元素均有响应） ---------- */
+    function toastTip(msg, type) {
+      let t = document.querySelector('.toast-tip');
+      if (!t) { t = document.createElement('div'); t.className = 'toast-tip'; document.body.appendChild(t); }
+      t.textContent = msg;
+      t.className = 'toast-tip' + (type ? ' ' + type : '');
+      requestAnimationFrame(() => t.classList.add('show'));
+      clearTimeout(t._timer);
+      t._timer = setTimeout(() => t.classList.remove('show'), 2200);
+    }
+    /* ---------- 页内路由（真实跳转） ---------- */
+    const VIEWS = ['filter', 'config', 'chat', 'audit'];
+    function navTo(view, focusId) {
+      VIEWS.forEach(v => {
+        const el = document.getElementById('view-' + v);
+        if (el) el.classList.toggle('hidden', v !== view);
+      });
+      document.querySelectorAll('#left-panel .sidebar-menu-item').forEach(m => {
+        m.classList.toggle('active', m.dataset.view === view);
+      });
+      const lp = document.getElementById('left-panel');
+      if (lp) lp.scrollTop = 0;
+      drawConnections();
+      if (view === 'config') initConfigForm();
+      if (view === 'chat' && !window._chatInit) initChat();
+      if (focusId) setTimeout(() => { const f = document.getElementById(focusId); if (f) f.focus(); }, 80);
+    }
+
+    /* ---------- 岗位配置（真实表单：增删技能 + 保存同步） ---------- */
+    let jobState = {
+      name: 'AI产品经理', expYears: '3', edu: '本科及以上', threshold: '0.6',
+      must: ['RAG / Prompt Engineering / Agent', '业务需求拆解为算法任务'],
+      bonus: ['PRD 撰写', '从 0 到 1 AI 产品上线'],
+      constraints: '简历信息不完整时标记为待复核',
+    };
+    function initConfigForm() {
+      document.getElementById('cfgName').value = jobState.name;
+      document.getElementById('cfgThr').value = jobState.threshold;
+      document.getElementById('cfgExp').value = jobState.expYears;
+      document.getElementById('cfgEdu').value = jobState.edu;
+      document.getElementById('cfgConstraints').value = jobState.constraints;
+      renderCfgTags();
+    }
+    function renderCfgTags() {
+      const box = document.getElementById('cfgSkillTags');
+      const mk = (s, i, cls) => `<span class="tag ${cls}">${s}<button onclick="removeSkillCfg(${i})" class="ml-1 text-current opacity-60 hover:opacity-100"><i class="fas fa-xmark"></i></button></span>`;
+      let idx = 0;
+      const mustHtml = jobState.must.map(s => mk(s, idx++, 'tag-must')).join('');
+      const bonusHtml = jobState.bonus.map(s => mk(s, idx++, 'tag-bonus')).join('');
+      box.innerHTML = mustHtml + bonusHtml || '<span class="text-xs text-gray-400">暂无技能要求</span>';
+    }
+    function addSkillCfg() {
+      const input = document.getElementById('cfgSkill');
+      const s = input.value.trim();
+      if (!s) { toastTip('请输入技能名称', 'err'); return; }
+      const type = document.getElementById('cfgSkillType').value;
+      (type === 'must' ? jobState.must : jobState.bonus).push(s);
+      input.value = '';
+      renderCfgTags();
+      toastTip('已添加' + (type === 'must' ? '必须' : '加分') + '技能：' + s, 'ok');
+    }
+    function removeSkillCfg(i) {
+      if (i < jobState.must.length) { toastTip('已移除必须技能：' + jobState.must.splice(i, 1)[0], 'ok'); }
+      else { toastTip('已移除加分技能：' + jobState.bonus.splice(i - jobState.must.length, 1)[0], 'ok'); }
+      renderCfgTags();
+    }
+    function saveJob() {
+      const name = document.getElementById('cfgName').value.trim();
+      if (!name) { toastTip('岗位名称不能为空', 'err'); return; }
+      const thr = parseFloat(document.getElementById('cfgThr').value);
+      if (isNaN(thr) || thr < 0 || thr > 1) { toastTip('置信度阈值需在 0–1 之间', 'err'); return; }
+      jobState.name = name;
+      jobState.threshold = String(thr);
+      jobState.expYears = document.getElementById('cfgExp').value || '0';
+      jobState.edu = document.getElementById('cfgEdu').value;
+      jobState.constraints = document.getElementById('cfgConstraints').value;
+      renderJobCard();
+      recordAction('保存岗位要求', name + '（阈值 ' + thr + '）');
+      toastTip('岗位要求已保存，已同步至「简历筛选」', 'ok');
+    }
+    function renderJobCard() {
+      document.getElementById('jobNameView').textContent = jobState.name;
+      document.getElementById('cfgExpView').textContent = jobState.expYears === '0' ? '不限' : jobState.expYears + ' 年';
+      document.getElementById('cfgEduView').textContent = jobState.edu;
+      document.getElementById('cfgThrView').innerHTML = jobState.threshold + ' <i class="fas fa-shield-halved text-[#165DFF] ml-1" title="低于阈值 → 待复核"></i>';
+      renderViewTags();
+    }
+    function renderViewTags() {
+      const box = document.getElementById('viewSkillTags');
+      const mk = (s, cls, icon) => `<span class="tag ${cls}"><i class="fas ${icon} mr-1"></i>${s}</span>`;
+      box.innerHTML = jobState.must.map(s => mk(s, 'tag-must', 'fa-thumbtack')).join('')
+        + jobState.bonus.map(s => mk(s, 'tag-bonus', 'fa-plus')).join('')
+        + `<button onclick="navTo('config','cfgSkill')" class="text-xs text-gray-400 hover:text-[#165DFF] btn-click"><i class="fas fa-plus mr-1"></i>添加技能</button>`;
+    }
+
+    /* ---------- 求职者 AI 客服（真实对话 + 拒答机制） ---------- */
+    function initChat() {
+      window._chatInit = true;
+      botSay('您好，我是招聘智能客服，可解答：岗位要求、简历审核进度（需 8 位查询码）。');
+    }
+    function chatSend() {
+      const input = document.getElementById('chatInput');
+      const text = input.value.trim();
+      if (!text) return;
+      userSay(text);
+      input.value = '';
+      setTimeout(() => botReply(text), 450);
+    }
+    function userSay(t) { appendChat('user', t); }
+    function botSay(t, refuse) { appendChat(refuse ? 'bot refuse' : 'bot', t); }
+    function appendChat(cls, t) {
+      const log = document.getElementById('chatLog');
+      const row = document.createElement('div');
+      row.className = 'chat-row ' + cls;
+      if (cls.indexOf('bot') === 0) {
+        row.innerHTML = '<div class="chat-avatar">AI</div><div class="bubble"></div>';
+        row.querySelector('.bubble').textContent = t;
+      } else {
+        row.innerHTML = '<div class="bubble"></div>';
+        row.querySelector('.bubble').textContent = t;
+      }
+      log.appendChild(row);
+      log.scrollTop = log.scrollHeight;
+    }
+    function botReply(t) {
+      if (/要求|jd|岗位/i.test(t)) {
+        botSay('【' + jobState.name + '】要求如下：\n· 最低经验：' + (jobState.expYears === '0' ? '不限' : jobState.expYears + ' 年') + '\n· 学历：' + jobState.edu + '\n· 必须技能：' + jobState.must.join('、') + (jobState.bonus.length ? '\n· 加分技能：' + jobState.bonus.join('、') : ''));
+      } else if (/进度|审核|查询码/i.test(t)) {
+        const m = t.match(/\d{8}/);
+        if (m) botSay('查询码 ' + m[0] + ' 的审核进度：简历初筛已通过，当前处于 HR 终审队列（第 2 步 / 共 3 步）。审核结果以 HR 官方通知为准。');
+        else botSay('请提供简历回执上的 8 位查询码，例如：15674239，我再为您查询审核进度。');
+      } else {
+        botSay('抱歉，我只能回答「岗位要求」与「审核进度」两类问题，无法做出录用承诺或回答其他内容。审核结果请以 HR 官方通知为准。', true);
+      }
+    }
+
+    /* ---------- 操作记录（本会话实时写入） ---------- */
+    let auditLog = [
+      { time: '09:12:03', who: '王HR', act: '修改岗位要求', obj: 'AI产品经理' },
+      { time: '09:15:41', who: '王HR', act: 'AI 分析完成', obj: '4 名候选人（成功 4 / 失败 1）' },
+    ];
+    function nowTime() { const d = new Date(); return d.toTimeString().slice(0, 8); }
+    function recordAction(act, obj) {
+      auditLog.push({ time: nowTime(), who: '王HR', act, obj: obj || '—' });
+      renderAudit();
+    }
+    function renderAudit() {
+      const body = document.getElementById('auditBody');
+      body.innerHTML = auditLog.slice().reverse().map(r =>
+        `<tr class="border-t border-gray-100"><td class="px-4 py-3 text-gray-500 whitespace-nowrap">${r.time}</td><td class="px-4 py-3 font-medium text-gray-700 whitespace-nowrap">${r.who}</td><td class="px-4 py-3 text-gray-700">${r.act}</td><td class="px-4 py-3 text-gray-500">${r.obj}</td></tr>`
+      ).join('');
+      document.getElementById('auditCount').textContent = auditLog.length;
+    }
+
+    /* ---------- 通知面板 ---------- */
+    function toggleBell() {
+      document.getElementById('bellPanel').classList.toggle('hidden');
+    }
+    document.addEventListener('click', e => {
+      const p = document.getElementById('bellPanel');
+      if (p && !p.classList.contains('hidden') && !e.target.closest('#bellPanel') && !e.target.closest('button[onclick="toggleBell()"]')) {
+        p.classList.add('hidden');
+      }
+    });
+    function batchPass() {
+      const n = document.querySelectorAll('#candBody tr.selected').length;
+      if (!n) { toastTip('请先勾选候选人', 'err'); return; }
+      recordAction('批量通过（终审）', n + ' 名候选人');
+      toastTip('已对 ' + n + ' 人执行「通过」，操作已写入记录', 'ok');
+    }
+
+    function openModal() {
+      document.getElementById('progressModal').classList.remove('modal-hidden');
+      simulateProgress();
+    }
+    function closeModal() {
+      document.getElementById('progressModal').classList.add('modal-hidden');
+    }
+    function finishDemo() {
+      document.getElementById('progressText').textContent = '分析完成：成功 4 条 · 失败 1 条（李雪 超时，已降级规则引擎）';
+      document.getElementById('progressPct').textContent = '100%';
+      document.getElementById('progressBar').style.width = '100%';
+      recordAction('批量 AI 分析完成', '5 条简历（成功 4 / 失败 1）');
+      setTimeout(closeModal, 1200);
+    }
+    function simulateProgress() {
+      const names = ['张明', '李雪', '王浩', '陈思远', '赵小琳'];
+      let n = 0;
+      const timer = setInterval(() => {
+        n++;
+        const pct = Math.round(n / 5 * 100);
+        document.getElementById('progressPct').textContent = pct + '%';
+        document.getElementById('progressBar').style.width = pct + '%';
+        if (names[n - 1] === '李雪') {
+          document.getElementById('progressText').textContent = '2 / 5 · 李雪 分析超时 → 单条失败，已降级规则引擎，继续下一条';
+        } else {
+          document.getElementById('progressText').textContent = '正在分析 ' + n + ' / 5 · ' + names[n - 1] + '…';
+        }
+        if (n >= 5) { clearInterval(timer); finishDemo(); }
+      }, 900);
+    }
+
+    function toggleMobileView() {
+      const rp = document.getElementById('right-panel');
+      if (rp.classList.contains('fade-out')) {
+        rp.style.display = '';
+        requestAnimationFrame(() => requestAnimationFrame(() => rp.classList.remove('fade-out')));
+      } else {
+        rp.classList.add('fade-out');
+        setTimeout(() => { rp.style.display = 'none'; }, 250);
+      }
+    }
+
+    /* ---------- 使用指南 ---------- */
+    function showGuide() { document.getElementById('guideModal').classList.remove('modal-hidden'); }
+    function closeGuide() { document.getElementById('guideModal').classList.add('modal-hidden'); }
+
+    /* ---------- 初始化 ---------- */
+    document.addEventListener('DOMContentLoaded', () => {
+      drawConnections();
+      bindHover();
+      // checkbox 与行选中态双向同步
+      document.querySelectorAll('.row-check').forEach(cb => {
+        cb.addEventListener('change', () => {
+          cb.closest('tr').classList.toggle('selected', cb.checked);
+          updateSelCount();
+        });
+      });
+      // Esc 关闭模态框 / 使用指南
+      document.addEventListener('keydown', e => { if (e.key === 'Escape') { closeModal(); closeGuide(); } });
+      renderViewTags();
+      renderAudit();
+      updateSelCount();
+      showGuide();
+    });
+    window.addEventListener('resize', drawConnections);
+    document.getElementById('app').addEventListener('scroll', drawConnections, true);
+  </script>
+</body>
+</html>
