@@ -1,0 +1,448 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="icon" href="data:,">
+<title>深度研搜系统 · 研究任务台</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+<style>
+  body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft YaHei", sans-serif; overflow: hidden; }
+  ::-webkit-scrollbar { width: 6px; height: 6px; }
+  ::-webkit-scrollbar-track { background: #F5F7FA; }
+  ::-webkit-scrollbar-thumb { background: #c1c1c1; border-radius: 3px; }
+  .proto-element { position: relative; transition: all 0.2s ease; border-radius: 6px; }
+  .proto-element:hover { box-shadow: 0 0 0 2px #165DFF, 0 4px 12px rgba(22,93,255,0.15); background-color: rgba(22,93,255,0.03); }
+  .proto-element.active-highlight { box-shadow: 0 0 0 2px #165DFF, 0 4px 12px rgba(22,93,255,0.2); background-color: rgba(22,93,255,0.05); }
+  .proto-desc { transition: all 0.2s ease; border-radius: 6px; border: 1px solid #fde68a; background-color: #fffbeb; }
+  .proto-desc:hover { background-color: #fef3c7; border-color: #f59e0b; box-shadow: 0 2px 8px rgba(245,158,11,0.15); }
+  .proto-desc.active-highlight { background-color: #fde68a; border-color: #d97706; box-shadow: 0 2px 8px rgba(245,158,11,0.25); }
+  #connections { position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; z-index: 50; }
+  .connection-line { fill: none; stroke: #165DFF; stroke-width: 2; opacity: 0.6; transition: all 0.2s ease; }
+  .connection-line.active { stroke-width: 3; opacity: 1; }
+  .connection-label { fill: #fff; font-size: 12px; font-weight: bold; text-anchor: middle; dominant-baseline: central; }
+  .connection-label-bg { fill: #165DFF; }
+  .nav-item { transition: all 0.15s; cursor: pointer; }
+  .nav-item:hover, .nav-item.active { background: rgba(22,93,255,0.08); color: #165DFF; }
+  .modal-overlay { transition: opacity 0.25s ease; }
+  .modal-content { transition: transform 0.25s ease, opacity 0.25s ease; }
+  .modal-hidden { opacity: 0; pointer-events: none; }
+  .modal-hidden .modal-content { transform: scale(0.95); opacity: 0; }
+  .fade-in { animation: fadein 0.35s ease; }
+  @keyframes fadein { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+  .spin { animation: spin 0.9s linear infinite; display: inline-block; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .toast-item { animation: fadein 0.25s ease; }
+  .mobile-note { display: none; }
+  .mobile-toggle-btn { display: none; position: fixed; bottom: 20px; right: 20px; z-index: 100; width: 48px; height: 48px; border-radius: 50%; background: #165DFF; color: #fff; align-items: center; justify-content: center; box-shadow: 0 4px 12px rgba(22,93,255,0.3); cursor: pointer; border: none; }
+  @media (max-width: 768px) {
+    #app { flex-direction: column; }
+    #left-panel { width: 100% !important; height: 100vh; }
+    #divider, #connections { display: none; }
+    #right-panel { display: none; width: 100% !important; height: 100vh; }
+    .mobile-toggle-btn { display: flex !important; }
+    .mobile-note { display: block; font-size: 11px; color: #86909C; margin-top: 4px; }
+  }
+  textarea:focus { outline: none; border-color: #165DFF !important; box-shadow: 0 0 0 3px rgba(22,93,255,0.1); }
+  .btn-click:active { transform: scale(0.97); }
+  .src-tag { font-size: 11px; padding: 2px 8px; border-radius: 4px; font-weight: 500; }
+  .ev-row { display: flex; align-items: flex-start; gap: 10px; padding: 6px 0; font-size: 13px; }
+  .ev-time { color: #86909C; font-size: 11px; width: 44px; flex-shrink: 0; padding-top: 2px; font-family: monospace; }
+</style>
+</head>
+<body class="bg-gray-50">
+<button class="mobile-toggle-btn" id="mobileToggle" onclick="toggleMobileView()"><i class="fas fa-info"></i></button>
+
+<div id="app" class="flex h-screen relative">
+  <div id="left-panel" class="w-[80%] overflow-y-auto bg-gray-50 relative">
+    <header class="bg-white border-b border-gray-200 px-6 py-3 flex items-center justify-between sticky top-0 z-10">
+      <div class="flex items-center gap-6">
+        <div class="flex items-center gap-2.5">
+          <div class="w-8 h-8 bg-[#165DFF] rounded-lg flex items-center justify-center text-white"><i class="fas fa-magnifying-glass-chart"></i></div>
+          <span class="text-base font-semibold text-gray-800">深度研搜系统</span>
+        </div>
+        <nav class="flex items-center gap-1 text-sm">
+          <span class="nav-item active px-3 py-1.5 rounded-md font-medium">研究任务台</span>
+          <a href="02-充分性与补搜.html" class="nav-item px-3 py-1.5 rounded-md text-gray-600">充分性与补搜</a>
+          <a href="03-异常与降级.html" class="nav-item px-3 py-1.5 rounded-md text-gray-600">异常与降级</a>
+          <a href="04-阻断与权限.html" class="nav-item px-3 py-1.5 rounded-md text-gray-600">阻断与权限</a>
+          <a href="05-质量门禁.html" class="nav-item px-3 py-1.5 rounded-md text-gray-600">质量门禁</a>
+        </nav>
+      </div>
+      <span class="text-sm text-gray-600"><i class="fas fa-user-circle mr-1"></i>研究员 · 林岸</span>
+    </header>
+
+    <div class="max-w-6xl mx-auto px-8 py-6">
+      <div class="flex items-start justify-between mb-5">
+        <div>
+          <h2 class="text-xl font-bold text-gray-800">研究任务台</h2>
+          <p class="text-sm text-gray-500 mt-1">输入开放问题，多智能体完成多来源检索、整理与成稿，过程实时可见</p>
+        </div>
+        <button onclick="resetAll()" class="text-sm text-gray-500 hover:text-gray-700 btn-click px-3 py-1.5"><i class="fas fa-rotate-left mr-1"></i>重置演示</button>
+      </div>
+
+      <div class="grid grid-cols-5 gap-5">
+        <!-- 左：任务发起 -->
+        <div class="col-span-2 space-y-5">
+          <div class="bg-white border border-gray-200 rounded-xl p-5">
+            <div class="text-sm font-semibold text-gray-700 mb-3">发起研究任务</div>
+            <textarea id="taskInput" rows="3" placeholder="例如：华北与华东市场的销售对比及 2026 年趋势" class="w-full text-sm border border-gray-300 rounded-lg px-3 py-2 resize-none"></textarea>
+            <div class="proto-element flex items-center gap-2 mt-3 text-xs text-gray-500" data-proto-id="5">
+              <label class="flex items-center gap-2 cursor-pointer hover:text-[#165DFF] transition-colors">
+                <i class="fas fa-paperclip"></i><span id="attachName">上传附件（docx / pdf / md / txt，≤20MB，选填）</span>
+                <input type="file" class="hidden" onchange="onAttach(this)">
+              </label>
+            </div>
+            <button id="startBtn" onclick="startTask()" class="mt-3 w-full bg-[#165DFF] hover:bg-blue-600 text-white text-sm py-2.5 rounded-lg btn-click transition-colors"><i class="fas fa-play mr-1.5"></i>发起任务</button>
+            <div class="mt-2 text-xs text-gray-400">推荐试试样例：<button onclick="fillSample()" class="text-[#165DFF] hover:underline btn-click">华北vs华东对比及2026趋势</button></div>
+            <div class="mobile-note">附件为本次任务分析材料，由系统并行读取，不走子智能体</div>
+          </div>
+
+          <div class="bg-white border border-gray-200 rounded-xl p-5">
+            <div class="text-sm font-semibold text-gray-700 mb-3">历史任务</div>
+            <div class="space-y-2 text-xs">
+              <div class="flex items-center justify-between bg-gray-50 rounded-lg px-3 py-2.5"><span class="text-gray-600 truncate">各区域订单总金额核对</span><span class="text-[#00B42A] flex-shrink-0">可直接交付</span></div>
+              <div class="flex items-center justify-between bg-gray-50 rounded-lg px-3 py-2.5"><span class="text-gray-600 truncate">内部渠道策略纪要分析</span><span class="text-[#FF7D00] flex-shrink-0">带保留交付</span></div>
+              <div class="flex items-center justify-between bg-gray-50 rounded-lg px-3 py-2.5"><span class="text-gray-600 truncate">某技术方案选型对比</span><span class="text-[#00B42A] flex-shrink-0">可直接交付</span></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 右：计划 + 事件流 + 产出 -->
+        <div class="col-span-3 space-y-5">
+          <!-- 执行计划 -->
+          <div id="planCard" class="hidden bg-white border border-gray-200 rounded-xl p-5 fade-in">
+            <div class="proto-element flex items-center justify-between mb-3" data-proto-id="1">
+              <span class="text-sm font-semibold text-gray-800"><i class="fas fa-list-check text-[#165DFF] mr-1.5"></i>执行计划</span>
+              <span class="text-xs text-gray-400">本期仅可观察与取消，编辑计划列入后续迭代</span>
+            </div>
+            <div id="planBody" class="space-y-2 text-sm"></div>
+            <div class="proto-element mt-3 flex items-center justify-between" data-proto-id="2">
+              <button id="cancelBtn" onclick="cancelTask()" class="text-sm text-[#F53F3F] border border-[#FFA39E] bg-[#FFF1F0] hover:bg-[#FFECE8] px-3 py-1.5 rounded-lg btn-click transition-colors"><i class="fas fa-stop mr-1"></i>取消任务</button>
+              <span class="text-xs text-gray-400">执行中不接受追加任务，取消后保留已完成部分</span>
+            </div>
+            <div class="mobile-note">计划对用户可见，取消立即停止派单并保留已完成部分</div>
+          </div>
+
+          <!-- 事件流 -->
+          <div id="eventCard" class="hidden bg-white border border-gray-200 rounded-xl p-5 fade-in">
+            <div class="proto-element flex items-center justify-between mb-2" data-proto-id="3">
+              <span class="text-sm font-semibold text-gray-800"><i class="fas fa-tower-broadcast text-[#165DFF] mr-1.5"></i>执行事件流</span>
+              <span class="text-xs text-gray-400">WebSocket 实时推送 · 轮次 <b id="roundNum">0</b> · 耗时 <b id="elapsed">0s</b></span>
+            </div>
+            <div id="eventList" class="max-h-64 overflow-y-auto"></div>
+            <div class="mobile-note">当前步骤、执行来源、调度轮次与耗时逐步可见，而非只显示等待中</div>
+          </div>
+
+          <!-- 产出 -->
+          <div id="outputCard" class="hidden bg-white border border-gray-200 rounded-xl p-5 fade-in">
+            <div class="text-sm font-semibold text-gray-800 mb-3">任务产出</div>
+            <div class="flex items-center gap-3 bg-gray-50 border border-gray-100 rounded-lg p-3">
+              <i class="fas fa-file-lines text-2xl text-[#165DFF]"></i>
+              <div class="flex-1 min-w-0">
+                <div class="text-sm font-medium text-gray-800 truncate">华北与华东市场对比研究报告.md</div>
+                <div class="text-xs text-gray-400 mt-0.5">按会话隔离存放 · 在线查看 / 下载</div>
+              </div>
+              <button onclick="viewReport()" class="text-sm text-[#165DFF] hover:text-blue-700 btn-click flex-shrink-0">查看</button>
+              <button onclick="downloadReport()" class="text-sm text-gray-500 hover:text-gray-700 btn-click flex-shrink-0"><i class="fas fa-download"></i></button>
+            </div>
+            <div class="proto-element flex items-center gap-2 mt-3 text-xs" data-proto-id="4">
+              <span class="text-gray-500">置信度标签：</span>
+              <span id="confTag" class="src-tag bg-[#F6FFED] text-[#389E0D] border border-[#B7EB8F]">本轮自检通过（sufficient）</span>
+              <span class="text-gray-400">标签只反映自评，不代表质量担保</span>
+            </div>
+            <div class="mobile-note">confidence 随报告就绪下发：sufficient / reserved / withhold</div>
+          </div>
+
+          <div id="emptyHint" class="bg-white border border-dashed border-gray-300 rounded-xl py-10 text-center text-sm text-gray-400">
+            <i class="fas fa-magnifying-glass-chart text-2xl mb-2 block"></i>发起任务后，执行计划与事件流在此展示
+          </div>
+        </div>
+      </div>
+      <div class="text-xs text-gray-400 mt-6">页面数据为演示数据</div>
+    </div>
+  </div>
+
+  <div id="divider" class="w-px bg-gray-300"></div>
+
+  <div id="right-panel" class="w-[20%] overflow-y-auto bg-amber-50 border-l-2 border-dashed border-amber-300">
+    <div class="p-4">
+      <div class="mb-4 p-3 bg-amber-100 border border-amber-300 rounded-lg">
+        <div class="flex items-center gap-2 mb-1">
+          <span class="px-2 py-0.5 bg-amber-500 text-white text-[10px] font-bold rounded uppercase tracking-wide">Prototype</span>
+          <span class="text-xs font-semibold text-amber-800">机制说明</span>
+        </div>
+        <p class="text-[11px] text-amber-700 leading-relaxed">悬停左侧界面元素，连线指向对应机制说明。</p>
+      </div>
+      <div class="flex items-center gap-2 mb-4 pb-3 border-b border-amber-200">
+        <i class="fas fa-diagram-project text-amber-600"></i>
+        <h2 class="text-sm font-bold text-amber-900">研究任务台 · 4 个关键机制</h2>
+      </div>
+      <div class="space-y-3">
+        <div class="proto-desc p-3" data-proto-id="1">
+          <div class="flex items-start gap-2">
+            <span class="flex-shrink-0 w-6 h-6 bg-amber-500 text-white rounded-full text-xs font-bold flex items-center justify-center">1</span>
+            <div>
+              <h3 class="text-sm font-semibold text-gray-800">计划可见、只可取消</h3>
+              <p class="text-xs text-gray-500 mt-1">主智能体拆解方向并标注来源路由，本期仅观察与取消，计划编辑列入后续迭代。</p>
+            </div>
+          </div>
+        </div>
+        <div class="proto-desc p-3" data-proto-id="2">
+          <div class="flex items-start gap-2">
+            <span class="flex-shrink-0 w-6 h-6 bg-amber-500 text-white rounded-full text-xs font-bold flex items-center justify-center">2</span>
+            <div>
+              <h3 class="text-sm font-semibold text-gray-800">子智能体上下文隔离</h3>
+              <p class="text-xs text-gray-500 mt-1">三路子智能体在独立上下文执行，只回传结论摘要，原始长文不进主上下文。</p>
+            </div>
+          </div>
+        </div>
+        <div class="proto-desc p-3" data-proto-id="3">
+          <div class="flex items-start gap-2">
+            <span class="flex-shrink-0 w-6 h-6 bg-amber-500 text-white rounded-full text-xs font-bold flex items-center justify-center">3</span>
+            <div>
+              <h3 class="text-sm font-semibold text-gray-800">事件流实时推送</h3>
+              <p class="text-xs text-gray-500 mt-1">WebSocket 逐步推送步骤、来源、轮次与耗时，过程不再是黑箱。</p>
+            </div>
+          </div>
+        </div>
+        <div class="proto-desc p-3" data-proto-id="4">
+          <div class="flex items-start gap-2">
+            <span class="flex-shrink-0 w-6 h-6 bg-amber-500 text-white rounded-full text-xs font-bold flex items-center justify-center">4</span>
+            <div>
+              <h3 class="text-sm font-semibold text-gray-800">置信度标签随稿下发</h3>
+              <p class="text-xs text-gray-500 mt-1">sufficient / reserved / withhold 三档，在文件列表处展示，只影响质量预期。</p>
+            </div>
+          </div>
+        </div>
+        <div class="proto-desc p-3" data-proto-id="5">
+          <div class="flex items-start gap-2">
+            <span class="flex-shrink-0 w-6 h-6 bg-amber-500 text-white rounded-full text-xs font-bold flex items-center justify-center">5</span>
+            <div>
+              <h3 class="text-sm font-semibold text-gray-800">附件系统直读</h3>
+              <p class="text-xs text-gray-500 mt-1">附件由系统并行解析，不经子智能体；格式大小入口即校验，不符拒绝不落盘。</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<svg id="connections" class="absolute top-0 left-0 w-full h-full pointer-events-none"></svg>
+
+<div id="helpModal" class="modal-overlay modal-hidden fixed inset-0 z-[70] flex items-center justify-center bg-black/40">
+  <div class="modal-content bg-white rounded-xl shadow-2xl w-full max-w-md mx-4">
+    <div class="flex items-center justify-between px-6 py-4 border-b border-gray-200">
+      <h3 class="text-lg font-semibold text-gray-800">使用说明</h3>
+      <button onclick="closeModal('helpModal')" class="text-gray-400 hover:text-gray-600"><i class="fas fa-times"></i></button>
+    </div>
+    <div class="px-6 py-4 space-y-3 text-sm text-gray-700">
+      <div class="flex gap-3"><span class="w-5 h-5 bg-[#165DFF] text-white rounded-full text-xs flex items-center justify-center flex-shrink-0 mt-0.5">1</span><span>输入研究问题或点击样例，可同时上传附件</span></div>
+      <div class="flex gap-3"><span class="w-5 h-5 bg-[#165DFF] text-white rounded-full text-xs flex items-center justify-center flex-shrink-0 mt-0.5">2</span><span>发起后观察执行计划与事件流，可随时取消任务</span></div>
+      <div class="flex gap-3"><span class="w-5 h-5 bg-[#165DFF] text-white rounded-full text-xs flex items-center justify-center flex-shrink-0 mt-0.5">3</span><span>任务收尾后查看报告文件与置信度标签</span></div>
+      <div class="flex gap-3"><span class="w-5 h-5 bg-[#165DFF] text-white rounded-full text-xs flex items-center justify-center flex-shrink-0 mt-0.5">4</span><span>悬停界面元素，右侧连线展示对应产品机制</span></div>
+    </div>
+    <div class="px-6 py-4 border-t border-gray-100 flex justify-end">
+      <button onclick="closeModal('helpModal')" class="bg-[#165DFF] hover:bg-blue-600 text-white text-sm px-5 py-2 rounded-lg btn-click">开始使用</button>
+    </div>
+  </div>
+</div>
+
+<div id="reportModal" class="modal-overlay modal-hidden fixed inset-0 z-[70] flex items-center justify-center bg-black/40">
+  <div class="modal-content bg-white rounded-xl shadow-2xl w-full max-w-2xl mx-4" style="max-height:85vh; overflow-y:auto;">
+    <div class="flex items-center justify-between px-6 py-4 border-b border-gray-200 sticky top-0 bg-white z-10">
+      <h3 class="text-lg font-semibold text-gray-800">华北与华东市场对比研究报告（节选）</h3>
+      <button onclick="closeModal('reportModal')" class="text-gray-400 hover:text-gray-600"><i class="fas fa-times"></i></button>
+    </div>
+    <div class="px-6 py-5 text-sm text-gray-700 space-y-4">
+      <div>
+        <div class="font-semibold text-gray-800 mb-1">一、区域销售对比</div>
+        <p class="text-gray-600 leading-relaxed">华北地区 2025 年销售额 98.6 万（来源 <span class="text-[#165DFF] font-mono text-xs">db:fact_order</span>），华东地区 107.4 万（来源 <span class="text-[#165DFF] font-mono text-xs">db:fact_order</span>），华东高出约 8.9%。</p>
+      </div>
+      <div>
+        <div class="font-semibold text-gray-800 mb-1">二、2026 趋势观察</div>
+        <p class="text-gray-600 leading-relaxed">公网行业报告显示智能硬件品类预计保持两位数增长（来源 <span class="text-[#165DFF] font-mono text-xs">web:rpt-2026-014</span>）；企业库内数据仅覆盖 2025 Q1，时序判断以公网来源为准。</p>
+      </div>
+      <div>
+        <div class="font-semibold text-gray-800 mb-1">三、口径说明</div>
+        <p class="text-gray-600 leading-relaxed">知识库内部纪要与公网口径不一致处已并列标注来源，未做合并（来源 <span class="text-[#165DFF] font-mono text-xs">kb:渠道策略纪要</span>）。</p>
+      </div>
+      <div class="bg-[#FFF7E8] border border-[#FFCF8D] rounded-lg p-3 text-xs text-[#D46B08]">
+        <b>以下信息未能获取：</b>2026 年分区域拆分预测数据（库内无该时段数据，公网未检索到公开拆分口径）——不编造，如实列出。
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="toastBox" class="fixed top-16 left-1/2 -translate-x-1/2 z-[90] space-y-2 pointer-events-none"></div>
+<button onclick="openModal('helpModal')" class="fixed bottom-5 left-5 z-[80] w-10 h-10 rounded-full bg-white border border-gray-300 shadow-md text-gray-500 hover:text-[#165DFF] hover:border-[#165DFF] transition-colors" title="使用说明"><i class="fas fa-question"></i></button>
+
+<script>
+  const svg = document.getElementById('connections');
+  const connections = [];
+  function drawConnections() {
+    if (window.innerWidth <= 768) { svg.innerHTML = ''; return; }
+    svg.innerHTML = ''; connections.length = 0;
+    const svgRect = svg.getBoundingClientRect();
+    document.querySelectorAll('#left-panel .proto-element[data-proto-id]').forEach(leftEl => {
+      const id = leftEl.getAttribute('data-proto-id');
+      const rightEl = document.querySelector(`#right-panel .proto-desc[data-proto-id="${id}"]`);
+      if (!rightEl) return;
+      const lr = leftEl.getBoundingClientRect(), rr = rightEl.getBoundingClientRect();
+      const x1 = lr.right - svgRect.left, y1 = lr.top + lr.height / 2 - svgRect.top;
+      const x2 = rr.left - svgRect.left, y2 = rr.top + rr.height / 2 - svgRect.top;
+      const cp = x1 + (x2 - x1) * 0.5;
+      const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+      path.setAttribute('d', `M ${x1} ${y1} C ${cp} ${y1}, ${cp} ${y2}, ${x2} ${y2}`);
+      path.setAttribute('class', 'connection-line');
+      svg.appendChild(path);
+      const bg = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+      bg.setAttribute('cx', (x1 + x2) / 2); bg.setAttribute('cy', (y1 + y2) / 2); bg.setAttribute('r', 11);
+      bg.setAttribute('class', 'connection-label-bg'); svg.appendChild(bg);
+      const tx = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+      tx.setAttribute('x', (x1 + x2) / 2); tx.setAttribute('y', (y1 + y2) / 2); tx.setAttribute('dy', '0.05em');
+      tx.setAttribute('class', 'connection-label'); tx.textContent = id; svg.appendChild(tx);
+      connections.push({ id, path, leftEl, rightEl });
+    });
+  }
+  function highlight(id, on) {
+    const c = connections.find(c => c.id === id); if (!c) return;
+    c.path.classList.toggle('active', on);
+    c.leftEl.classList.toggle('active-highlight', on);
+    c.rightEl.classList.toggle('active-highlight', on);
+  }
+  function bindHover() {
+    document.querySelectorAll('.proto-element[data-proto-id], .proto-desc[data-proto-id]').forEach(el => {
+      el.addEventListener('mouseenter', () => highlight(el.getAttribute('data-proto-id'), true));
+      el.addEventListener('mouseleave', () => highlight(el.getAttribute('data-proto-id'), false));
+    });
+  }
+  function openModal(id) { document.getElementById(id).classList.remove('modal-hidden'); }
+  function closeModal(id) { document.getElementById(id).classList.add('modal-hidden'); }
+  document.querySelectorAll('.modal-overlay').forEach(o => o.addEventListener('click', e => { if (e.target === o) o.classList.add('modal-hidden'); }));
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') document.querySelectorAll('.modal-overlay').forEach(o => o.classList.add('modal-hidden')); });
+  function showToast(msg, type) {
+    const el = document.createElement('div');
+    el.className = 'toast-item pointer-events-auto flex items-center gap-2 px-4 py-2.5 rounded-lg shadow-lg text-sm text-white ' + (type === 'success' ? 'bg-[#00B42A]' : 'bg-[#F53F3F]');
+    el.innerHTML = `<i class="fas ${type === 'success' ? 'fa-circle-check' : 'fa-circle-xmark'}"></i>${msg}`;
+    document.getElementById('toastBox').appendChild(el); setTimeout(() => el.remove(), 3000);
+  }
+  function sleep(ms) { return new Promise(r => setTimeout(r, ms)); }
+
+  const SRC_LABEL = { web: ['网络搜索', 'bg-[#E8F3FF] text-[#165DFF]'], db: ['数据库查询', 'bg-[#F0F5FF] text-[#2B4ACB]'], kb: ['知识库检索', 'bg-[#F9F0FF] text-[#722ED1]'], sys: ['系统', 'bg-gray-100 text-gray-500'], main: ['主智能体', 'bg-[#FFF7E8] text-[#D46B08]'] };
+  function srcTag(s) { const l = SRC_LABEL[s]; return `<span class="src-tag ${l[1]}">${l[0]}</span>`; }
+
+  let running = false, cancelled = false, timer = null;
+  function onAttach(input) {
+    const f = input.files[0]; if (!f) return;
+    const ok = /\.(docx|pdf|md|txt)$/i.test(f.name);
+    if (!ok) { showToast('FILE_TYPE_NOT_ALLOWED：仅支持 docx / pdf / md / txt', 'error'); input.value = ''; return; }
+    if (f.size > 20 * 1024 * 1024) { showToast('FILE_TOO_LARGE：单文件不超过 20MB', 'error'); input.value = ''; return; }
+    document.getElementById('attachName').textContent = '已选附件：' + f.name;
+    showToast('附件已通过入口校验', 'success');
+  }
+  function fillSample() { document.getElementById('taskInput').value = '华北与华东市场的销售对比及 2026 年趋势'; }
+
+  function addEvent(time, src, text) {
+    const list = document.getElementById('eventList');
+    const row = document.createElement('div');
+    row.className = 'ev-row fade-in border-b border-gray-50';
+    row.innerHTML = `<span class="ev-time">${time}</span>${srcTag(src)}<span class="text-gray-700 flex-1">${text}</span>`;
+    list.appendChild(row); list.scrollTop = list.scrollHeight;
+  }
+  function elapsedTick() {
+    const el = document.getElementById('elapsed');
+    el.textContent = (parseInt(el.textContent) + 1) + 's';
+  }
+
+  async function startTask() {
+    if (running) return;
+    const q = document.getElementById('taskInput').value.trim();
+    if (!q) { showToast('请输入研究任务', 'error'); return; }
+    running = true; cancelled = false;
+    document.getElementById('startBtn').disabled = true;
+    document.getElementById('emptyHint').classList.add('hidden');
+    document.getElementById('outputCard').classList.add('hidden');
+    const plan = document.getElementById('planCard'), ev = document.getElementById('eventCard');
+    plan.classList.remove('hidden'); ev.classList.remove('hidden');
+    document.getElementById('eventList').innerHTML = '';
+    document.getElementById('elapsed').textContent = '0s';
+    timer = setInterval(elapsedTick, 1000);
+
+    const planBody = document.getElementById('planBody');
+    planBody.innerHTML = `<div class="text-xs text-gray-400 mb-1">summary：对比华北与华东销售表现，并研判 2026 年趋势</div>`;
+    const dirs = [
+      { id: 1, name: '区域销售对比', sources: ['db'] },
+      { id: 2, name: '2026 趋势研判', sources: ['web'] },
+      { id: 3, name: '内部渠道策略印证', sources: ['kb'] }
+    ];
+    for (const d of dirs) {
+      const row = document.createElement('div');
+      row.className = 'flex items-center gap-2 bg-gray-50 rounded-lg px-3 py-2 fade-in';
+      row.innerHTML = `<span class="text-gray-700">方向 ${d.id} · ${d.name}</span><span class="ml-auto flex gap-1.5">${d.sources.map(s => srcTag(s)).join('')}</span>`;
+      planBody.appendChild(row);
+      await sleep(450);
+    }
+    addEvent('00:01', 'main', '生成执行计划：3 个研究方向，来源路由 db / web / kb');
+    await sleep(700);
+
+    const steps = [
+      ['00:03', 'sys', '并行派单：3 个方向互不依赖，同时调度'],
+      ['00:05', 'db', '数据库助手：已列表白清单，生成 SELECT 查询并执行'],
+      ['00:11', 'db', '返回结论摘要 4 条（key_data 挂 db:fact_order），原始明细不回传'],
+      ['00:13', 'web', '网络搜索助手：构造 3 个检索角度，Tavily 检索中'],
+      ['00:19', 'web', '返回结论要点 5 条 + 来源列表（web:rpt-2026-014）'],
+      ['00:21', 'kb', '知识库助手：RAGFlow 检索「渠道策略纪要」'],
+      ['00:26', 'kb', '返回按轮次回答与出处；无匹配处明说查不到'],
+      ['00:28', 'main', '汇总三路结论摘要，执行充分性检查（详见「充分性与补搜」页）']
+    ];
+    const r = document.getElementById('roundNum');
+    for (const [t, s, txt] of steps) {
+      if (cancelled) return;
+      addEvent(t, s, txt);
+      if (txt.includes('并行派单')) r.textContent = '1';
+      await sleep(650);
+    }
+    if (cancelled) return;
+    clearInterval(timer);
+    document.getElementById('outputCard').classList.remove('hidden');
+    addEvent('00:31', 'sys', '报告就绪：Markdown 落盘，confidence = sufficient');
+    running = false;
+    document.getElementById('startBtn').disabled = false;
+  }
+  function cancelTask() {
+    if (!running) { showToast('当前没有执行中的任务', 'error'); return; }
+    cancelled = true; running = false;
+    clearInterval(timer);
+    document.getElementById('startBtn').disabled = false;
+    addEvent('--:--', 'sys', '<b class="text-[#F53F3F]">任务已取消：停止派单与在跑子智能体，已完成部分结果保留</b>');
+    showToast('任务已取消，已完成部分保留', 'success');
+  }
+  function viewReport() { openModal('reportModal'); }
+  function downloadReport() { showToast('报告已下载（演示）', 'success'); }
+  function resetAll() {
+    cancelled = true; running = false; clearInterval(timer);
+    ['planCard', 'eventCard', 'outputCard'].forEach(id => document.getElementById(id).classList.add('hidden'));
+    document.getElementById('emptyHint').classList.remove('hidden');
+    document.getElementById('startBtn').disabled = false;
+    document.getElementById('taskInput').value = '';
+    document.getElementById('attachName').textContent = '上传附件（docx / pdf / md / txt，≤20MB，选填）';
+    document.getElementById('roundNum').textContent = '0';
+  }
+
+  let mobileDesc = false;
+  function toggleMobileView() {
+    mobileDesc = !mobileDesc;
+    document.getElementById('right-panel').style.display = mobileDesc ? 'block' : 'none';
+    document.getElementById('mobileToggle').innerHTML = mobileDesc ? '<i class="fas fa-desktop"></i>' : '<i class="fas fa-info"></i>';
+  }
+  function init() { drawConnections(); bindHover(); }
+  document.addEventListener('DOMContentLoaded', () => { setTimeout(init, 100); openModal('helpModal'); });
+  let rz; window.addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(init, 150); });
+  document.getElementById('left-panel').addEventListener('scroll', () => requestAnimationFrame(drawConnections));
+  document.getElementById('right-panel').addEventListener('scroll', () => requestAnimationFrame(drawConnections));
+</script>
+</body>
+</html>

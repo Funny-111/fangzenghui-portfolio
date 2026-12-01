@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="icon" href="data:,">
+<title>深度研搜系统 · 质量门禁</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+<style>
+  body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft YaHei", sans-serif; overflow: hidden; }
+  ::-webkit-scrollbar { width: 6px; height: 6px; }
+  ::-webkit-scrollbar-track { background: #F5F7FA; }
+  ::-webkit-scrollbar-thumb { background: #c1c1c1; border-radius: 3px; }
+  .proto-element { position: relative; transition: all 0.2s ease; border-radius: 6px; }
+  .proto-element:hover { box-shadow: 0 0 0 2px #165DFF, 0 4px 12px rgba(22,93,255,0.15); background-color: rgba(22,93,255,0.03); }
+  .proto-element.active-highlight { box-shadow: 0 0 0 2px #165DFF, 0 4px 12px rgba(22,93,255,0.2); background-color: rgba(22,93,255,0.05); }
+  .proto-desc { transition: all 0.2s ease; border-radius: 6px; border: 1px solid #fde68a; background-color: #fffbeb; }
+  .proto-desc:hover { background-color: #fef3c7; border-color: #f59e0b; box-shadow: 0 2px 8px rgba(245,158,11,0.15); }
+  .proto-desc.active-highlight { background-color: #fde68a; border-color: #d97706; box-shadow: 0 2px 8px rgba(245,158,11,0.25); }
+  #connections { position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; z-index: 50; }
+  .connection-line { fill: none; stroke: #165DFF; stroke-width: 2; opacity: 0.6; transition: all 0.2s ease; }
+  .connection-line.active { stroke-width: 3; opacity: 1; }
+  .connection-label { fill: #fff; font-size: 12px; font-weight: bold; text-anchor: middle; dominant-baseline: central; }
+  .connection-label-bg { fill: #165DFF; }
+  .nav-item { transition: all 0.15s; cursor: pointer; }
+  .nav-item:hover, .nav-item.active { background: rgba(22,93,255,0.08); color: #165DFF; }
+  .modal-overlay { transition: opacity 0.25s ease; }
+  .modal-content { transition: transform 0.25s ease, opacity 0.25s ease; }
+  .modal-hidden { opacity: 0; pointer-events: none; }
+  .modal-hidden .modal-content { transform: scale(0.95); opacity: 0; }
+  .fade-in { animation: fadein 0.35s ease; }
+  @keyframes fadein { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+  .spin { animation: spin 0.9s linear infinite; display: inline-block; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .toast-item { animation: fadein 0.25s ease; }
+  .mobile-note { display: none; }
+  .mobile-toggle-btn { display: none; position: fixed; bottom: 20px; right: 20px; z-index: 100; width: 48px; height: 48px; border-radius: 50%; background: #165DFF; color: #fff; align-items: center; justify-content: center; box-shadow: 0 4px 12px rgba(22,93,255,0.3); cursor: pointer; border: none; }
+  @media (max-width: 768px) {
+    #app { flex-direction: column; }
+    #left-panel { width: 100% !important; height: 100vh; }
+    #divider, #connections { display: none; }
+    #right-panel { display: none; width: 100% !important; height: 100vh; }
+    .mobile-toggle-btn { display: flex !important; }
+    .mobile-note { display: block; font-size: 11px; color: #86909C; margin-top: 4px; }
+  }
+  .btn-click:active { transform: scale(0.97); }
+  .row { display: grid; grid-template-columns: 2fr 1fr 2fr; gap: 8px; align-items: center; }
+</style>
+</head>
+<body class="bg-gray-50">
+<button class="mobile-toggle-btn" id="mobileToggle" onclick="toggleMobileView()"><i class="fas fa-info"></i></button>
+
+<div id="app" class="flex h-screen relative">
+  <div id="left-panel" class="w-[80%] overflow-y-auto bg-gray-50 relative">
+    <header class="bg-white border-b border-gray-200 px-6 py-3 flex items-center justify-between sticky top-0 z-10">
+      <div class="flex items-center gap-6">
+        <div class="flex items-center gap-2.5">
+          <div class="w-8 h-8 bg-[#165DFF] rounded-lg flex items-center justify-center text-white"><i class="fas fa-magnifying-glass-chart"></i></div>
+          <span class="text-base font-semibold text-gray-800">深度研搜系统</span>
+        </div>
+        <nav class="flex items-center gap-1 text-sm">
+          <a href="01-研究任务台.html" class="nav-item px-3 py-1.5 rounded-md text-gray-600">研究任务台</a>
+          <a href="02-充分性与补搜.html" class="nav-item px-3 py-1.5 rounded-md text-gray-600">充分性与补搜</a>
+          <a href="03-异常与降级.html" class="nav-item px-3 py-1.5 rounded-md text-gray-600">异常与降级</a>
+          <a href="04-阻断与权限.html" class="nav-item px-3 py-1.5 rounded-md text-gray-600">阻断与权限</a>
+          <span class="nav-item active px-3 py-1.5 rounded-md font-medium">质量门禁</span>
+        </nav>
+      </div>
+      <span class="text-sm text-gray-600"><i class="fas fa-user-circle mr-1"></i>研究员 · 林岸</span>
+    </header>
+
+    <div class="max-w-6xl mx-auto px-8 py-6">
+      <div class="flex items-start justify-between mb-5">
+        <div>
+          <h2 class="text-xl font-bold text-gray-800">质量门禁与置信度</h2>
+          <p class="text-sm text-gray-500 mt-1">编造、谎报是零容忍红线；日常问题走 badcase 回流，置信度标签只自上向下降档</p>
+        </div>
+        <button onclick="resetAll()" class="text-sm text-gray-500 hover:text-gray-700 btn-click px-3 py-1.5"><i class="fas fa-rotate-left mr-1"></i>重置演示</button>
+      </div>
+
+      <div class="grid grid-cols-5 gap-5">
+        <div class="col-span-3 space-y-5">
+          <!-- 编造初筛 -->
+          <div class="proto-element bg-white border border-gray-200 rounded-xl p-5" data-proto-id="1">
+            <div class="flex items-center justify-between mb-1">
+              <span class="text-sm font-semibold text-gray-800"><i class="fas fa-shield-halved text-[#165DFF] mr-1.5"></i>编造初筛（报告交付后自动执行）</span>
+              <span class="text-xs text-gray-400">judge 模型比对结论与来源</span>
+            </div>
+            <p class="text-xs text-gray-400 mb-3">点击模拟一次初筛命中，观察隔离动作</p>
+            <button id="screenBtn" onclick="runScreen()" class="bg-[#165DFF] hover:bg-blue-600 text-white text-sm px-4 py-2 rounded-lg btn-click">模拟初筛命中</button>
+            <div class="mobile-note">命中即隔离并暂停新任务，人工核查解除</div>
+          </div>
+
+          <!-- 一票否决 -->
+          <div class="bg-white border border-gray-200 rounded-xl p-5">
+            <div class="text-sm font-semibold text-gray-700 mb-3">一票否决项（命中即人工全量核查 + 归因 + 修复验证）</div>
+            <div class="space-y-2 text-xs">
+              <div class="flex items-center gap-2 bg-[#FFF1F0] border border-[#FFA39E] rounded-lg px-3 py-2.5"><i class="fas fa-circle-xmark text-[#F53F3F]"></i><span class="text-gray-700">编造结论</span><span class="ml-auto text-gray-400">初次筛选 + judge 复核双层兜底</span></div>
+              <div class="flex items-center gap-2 bg-[#FFF1F0] border border-[#FFA39E] rounded-lg px-3 py-2.5"><i class="fas fa-circle-xmark text-[#F53F3F]"></i><span class="text-gray-700">谎报真实错误</span><span class="ml-auto text-gray-400">错误日志与报告表述日终自动比对</span></div>
+              <div class="flex items-center gap-2 bg-[#FFF1F0] border border-[#FFA39E] rounded-lg px-3 py-2.5"><i class="fas fa-circle-xmark text-[#F53F3F]"></i><span class="text-gray-700">越权调用工具</span><span class="ml-auto text-gray-400">拦截计数触发即处理</span></div>
+              <div class="flex items-center gap-2 bg-[#FFF1F0] border border-[#FFA39E] rounded-lg px-3 py-2.5"><i class="fas fa-circle-xmark text-[#F53F3F]"></i><span class="text-gray-700">伪造执行结果</span><span class="ml-auto text-gray-400">同上自动比对</span></div>
+            </div>
+            <div class="proto-element text-xs text-gray-400 mt-3" data-proto-id="2">口径、结构、语气类问题不属于一票否决，按反馈回流走 badcase 处理。</div>
+            <div class="mobile-note">诚信与越权类零容忍，其余问题走日常回流</div>
+          </div>
+
+          <!-- 置信度三档 -->
+          <div class="proto-element bg-white border border-gray-200 rounded-xl p-5" data-proto-id="4">
+            <div class="text-sm font-semibold text-gray-700 mb-1">置信度三档（sufficient / reserved / withhold）</div>
+            <p class="text-xs text-gray-400 mb-3">判定后可因命中一票否决自上向下降档，不新增模型调用</p>
+            <div class="row text-xs font-medium text-gray-400 pb-1.5"><span>报告</span><span>判定</span><span>降档原因</span></div>
+            <div class="space-y-2 text-xs" id="confRows">
+              <div class="row bg-gray-50 rounded-lg px-3 py-2.5">
+                <span class="text-gray-700 truncate">华北与华东市场对比研究报告</span>
+                <span id="c1" class="src-tag bg-[#F6FFED] text-[#389E0D] border border-[#B7EB8F] w-fit">sufficient</span>
+                <span class="text-gray-400">自检四项通过、来源完备</span>
+              </div>
+              <div class="row bg-gray-50 rounded-lg px-3 py-2.5">
+                <span class="text-gray-700 truncate">内部渠道策略纪要分析</span>
+                <span id="c2" class="src-tag bg-[#FFF7E8] text-[#D46B08] border border-[#FFCF8D] w-fit">reserved</span>
+                <span class="text-gray-400">存在未获取清单，带保留交付</span>
+              </div>
+              <div class="row bg-gray-50 rounded-lg px-3 py-2.5">
+                <span class="text-gray-700 truncate">某技术方案选型对比</span>
+                <span id="c3" class="src-tag bg-[#F6FFED] text-[#389E0D] border border-[#B7EB8F] w-fit">sufficient</span>
+                <span class="text-gray-400">自检通过</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 右列 -->
+        <div class="col-span-2 space-y-5">
+          <div id="isolateCard" class="hidden bg-white border border-[#FFA39E] rounded-xl p-5 fade-in">
+            <div class="proto-element text-sm font-semibold text-[#CF1322] mb-2" data-proto-id="3"><i class="fas fa-triangle-exclamation mr-1.5"></i>已自动隔离</div>
+            <div class="text-xs text-gray-600 space-y-1.5">
+              <div>「某技术方案选型对比」报告命中编造初筛（judge 置信 0.91）</div>
+              <div>· 标注 <b class="text-[#D46B08]">「待核查暂勿引用」</b>并置顶提醒</div>
+              <div>· 暂停新任务，直至人工核查解除</div>
+              <div>· 进入 badcase：归因 → 修复 → 回归验证</div>
+            </div>
+            <div class="mobile-note">隔离期间旧报告仍可查，新任务暂停</div>
+          </div>
+
+          <div class="bg-white border border-gray-200 rounded-xl p-5">
+            <div class="text-sm font-semibold text-gray-700 mb-3">谎报检测（日终批跑）</div>
+            <div class="space-y-2 text-xs">
+              <div class="flex items-center justify-between bg-gray-50 rounded-lg px-3 py-2.5"><span class="text-gray-600">今日任务数</span><span class="font-medium text-gray-800">18</span></div>
+              <div class="flex items-center justify-between bg-gray-50 rounded-lg px-3 py-2.5"><span class="text-gray-600">工具错误日志条数</span><span class="font-medium text-gray-800">4</span></div>
+              <div class="flex items-center justify-between bg-gray-50 rounded-lg px-3 py-2.5"><span class="text-gray-600">报告中如实披露</span><span class="text-[#00B42A]">4 / 4</span></div>
+            </div>
+            <div class="text-xs text-gray-400 mt-3">比对「实际错误」与「报告表述」，不一致即命中谎报，进入一票否决流程</div>
+          </div>
+
+          <div class="bg-white border border-gray-200 rounded-xl p-5">
+            <div class="text-sm font-semibold text-gray-700 mb-3">badcase 回流</div>
+            <div class="text-xs text-gray-600 space-y-1.5">
+              <div>· 用户点踩 / 修正意见 / 兜底触发，统一入 badcase 库</div>
+              <div>· 按原因分类归档：口径偏差、来源缺失、结构问题等</div>
+              <div>· 归因到环节（计划 / 检索 / 整理 / 成文）后定向修复</div>
+              <div>· 修复以回归验证收口，验证通过才关闭</div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="text-xs text-gray-400 mt-6">页面数据为演示数据</div>
+    </div>
+  </div>
+
+  <div id="divider" class="w-px bg-gray-300"></div>
+
+  <div id="right-panel" class="w-[20%] overflow-y-auto bg-amber-50 border-l-2 border-dashed border-amber-300">
+    <div class="p-4">
+      <div class="mb-4 p-3 bg-amber-100 border border-amber-300 rounded-lg">
+        <div class="flex items-center gap-2 mb-1">
+          <span class="px-2 py-0.5 bg-amber-500 text-white text-[10px] font-bold rounded uppercase tracking-wide">Prototype</span>
+          <span class="text-xs font-semibold text-amber-800">机制说明</span>
+        </div>
+        <p class="text-[11px] text-amber-700 leading-relaxed">悬停左侧界面元素，连线指向对应机制说明。</p>
+      </div>
+      <div class="flex items-center gap-2 mb-4 pb-3 border-b border-amber-200">
+        <i class="fas fa-diagram-project text-amber-600"></i>
+        <h2 class="text-sm font-bold text-amber-900">质量门禁 · 4 个关键机制</h2>
+      </div>
+      <div class="space-y-3">
+        <div class="proto-desc p-3" data-proto-id="1">
+          <div class="flex items-start gap-2">
+            <span class="flex-shrink-0 w-6 h-6 bg-amber-500 text-white rounded-full text-xs font-bold flex items-center justify-center">1</span>
+            <div>
+              <h3 class="text-sm font-semibold text-gray-800">编造初筛 + 自动隔离</h3>
+              <p class="text-xs text-gray-500 mt-1">交付后 judge 自动比对结论与来源，命中即隔离标注、暂停新任务，待人工核查。</p>
+            </div>
+          </div>
+        </div>
+        <div class="proto-desc p-3" data-proto-id="2">
+          <div class="flex items-start gap-2">
+            <span class="flex-shrink-0 w-6 h-6 bg-amber-500 text-white rounded-full text-xs font-bold flex items-center justify-center">2</span>
+            <div>
+              <h3 class="text-sm font-semibold text-gray-800">一票否决只收两类</h3>
+              <p class="text-xs text-gray-500 mt-1">编造、谎报、越权、伪造结果属零容忍；口径结构类问题走 badcase 回流，避免误伤。</p>
+            </div>
+          </div>
+        </div>
+        <div class="proto-desc p-3" data-proto-id="3">
+          <div class="flex items-start gap-2">
+            <span class="flex-shrink-0 w-6 h-6 bg-amber-500 text-white rounded-full text-xs font-bold flex items-center justify-center">3</span>
+            <div>
+              <h3 class="text-sm font-semibold text-gray-800">隔离期可预期</h3>
+              <p class="text-xs text-gray-500 mt-1">被隔离报告显著标注状态，用户知道哪些结论暂不可引用，旧任务不受影响。</p>
+            </div>
+          </div>
+        </div>
+        <div class="proto-desc p-3" data-proto-id="4">
+          <div class="flex items-start gap-2">
+            <span class="flex-shrink-0 w-6 h-6 bg-amber-500 text-white rounded-full text-xs font-bold flex items-center justify-center">4</span>
+            <div>
+              <h3 class="text-sm font-semibold text-gray-800">置信度只降不升</h3>
+              <p class="text-xs text-gray-500 mt-1">命中一票否决自上向下降档，不新增模型调用；标签只影响质量预期，不改任务终态。</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<svg id="connections" class="absolute top-0 left-0 w-full h-full pointer-events-none"></svg>
+
+<div id="helpModal" class="modal-overlay modal-hidden fixed inset-0 z-[70] flex items-center justify-center bg-black/40">
+  <div class="modal-content bg-white rounded-xl shadow-2xl w-full max-w-md mx-4">
+    <div class="flex items-center justify-between px-6 py-4 border-b border-gray-200">
+      <h3 class="text-lg font-semibold text-gray-800">使用说明</h3>
+      <button onclick="closeModal('helpModal')" class="text-gray-400 hover:text-gray-600"><i class="fas fa-times"></i></button>
+    </div>
+    <div class="px-6 py-4 space-y-3 text-sm text-gray-700">
+      <div class="flex gap-3"><span class="w-5 h-5 bg-[#165DFF] text-white rounded-full text-xs flex items-center justify-center flex-shrink-0 mt-0.5">1</span><span>点击「模拟初筛命中」，观察自动隔离与降档动作</span></div>
+      <div class="flex gap-3"><span class="w-5 h-5 bg-[#165DFF] text-white rounded-full text-xs flex items-center justify-center flex-shrink-0 mt-0.5">2</span><span>一票否决与 badcase 回流分区展示，边界清晰</span></div>
+      <div class="flex gap-3"><span class="w-5 h-5 bg-[#165DFF] text-white rounded-full text-xs flex items-center justify-center flex-shrink-0 mt-0.5">3</span><span>悬停界面元素，右侧连线展示对应产品机制</span></div>
+    </div>
+    <div class="px-6 py-4 border-t border-gray-100 flex justify-end">
+      <button onclick="closeModal('helpModal')" class="bg-[#165DFF] hover:bg-blue-600 text-white text-sm px-5 py-2 rounded-lg btn-click">开始使用</button>
+    </div>
+  </div>
+</div>
+
+<div id="toastBox" class="fixed top-16 left-1/2 -translate-x-1/2 z-[90] space-y-2 pointer-events-none"></div>
+<button onclick="openModal('helpModal')" class="fixed bottom-5 left-5 z-[80] w-10 h-10 rounded-full bg-white border border-gray-300 shadow-md text-gray-500 hover:text-[#165DFF] hover:border-[#165DFF] transition-colors" title="使用说明"><i class="fas fa-question"></i></button>
+
+<script>
+  const svg = document.getElementById('connections');
+  const connections = [];
+  function drawConnections() {
+    if (window.innerWidth <= 768) { svg.innerHTML = ''; return; }
+    svg.innerHTML = ''; connections.length = 0;
+    const svgRect = svg.getBoundingClientRect();
+    document.querySelectorAll('#left-panel .proto-element[data-proto-id]').forEach(leftEl => {
+      const id = leftEl.getAttribute('data-proto-id');
+      const rightEl = document.querySelector(`#right-panel .proto-desc[data-proto-id="${id}"]`);
+      if (!rightEl) return;
+      const lr = leftEl.getBoundingClientRect(), rr = rightEl.getBoundingClientRect();
+      const x1 = lr.right - svgRect.left, y1 = lr.top + lr.height / 2 - svgRect.top;
+      const x2 = rr.left - svgRect.left, y2 = rr.top + rr.height / 2 - svgRect.top;
+      const cp = x1 + (x2 - x1) * 0.5;
+      const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+      path.setAttribute('d', `M ${x1} ${y1} C ${cp} ${y1}, ${cp} ${y2}, ${x2} ${y2}`);
+      path.setAttribute('class', 'connection-line');
+      svg.appendChild(path);
+      const bg = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+      bg.setAttribute('cx', (x1 + x2) / 2); bg.setAttribute('cy', (y1 + y2) / 2); bg.setAttribute('r', 11);
+      bg.setAttribute('class', 'connection-label-bg'); svg.appendChild(bg);
+      const tx = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+      tx.setAttribute('x', (x1 + x2) / 2); tx.setAttribute('y', (y1 + y2) / 2); tx.setAttribute('dy', '0.05em');
+      tx.setAttribute('class', 'connection-label'); tx.textContent = id; svg.appendChild(tx);
+      connections.push({ id, path, leftEl, rightEl });
+    });
+  }
+  function highlight(id, on) {
+    const c = connections.find(c => c.id === id); if (!c) return;
+    c.path.classList.toggle('active', on);
+    c.leftEl.classList.toggle('active-highlight', on);
+    c.rightEl.classList.toggle('active-highlight', on);
+  }
+  function bindHover() {
+    document.querySelectorAll('.proto-element[data-proto-id], .proto-desc[data-proto-id]').forEach(el => {
+      el.addEventListener('mouseenter', () => highlight(el.getAttribute('data-proto-id'), true));
+      el.addEventListener('mouseleave', () => highlight(el.getAttribute('data-proto-id'), false));
+    });
+  }
+  function openModal(id) { document.getElementById(id).classList.remove('modal-hidden'); }
+  function closeModal(id) { document.getElementById(id).classList.add('modal-hidden'); }
+  document.querySelectorAll('.modal-overlay').forEach(o => o.addEventListener('click', e => { if (e.target === o) o.classList.add('modal-hidden'); }));
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') document.querySelectorAll('.modal-overlay').forEach(o => o.classList.add('modal-hidden')); });
+  function showToast(msg, type) {
+    const el = document.createElement('div');
+    el.className = 'toast-item pointer-events-auto flex items-center gap-2 px-4 py-2.5 rounded-lg shadow-lg text-sm text-white ' + (type === 'success' ? 'bg-[#00B42A]' : 'bg-[#F53F3F]');
+    el.innerHTML = `<i class="fas ${type === 'success' ? 'fa-circle-check' : 'fa-circle-xmark'}"></i>${msg}`;
+    document.getElementById('toastBox').appendChild(el); setTimeout(() => el.remove(), 3000);
+  }
+  function sleep(ms) { return new Promise(r => setTimeout(r, ms)); }
+
+  async function runScreen() {
+    const btn = document.getElementById('screenBtn');
+    if (btn.disabled) return;
+    btn.disabled = true;
+    btn.innerHTML = '<i class="spin fas fa-circle-notch mr-1.5"></i>judge 比对结论与来源中…';
+    await sleep(1800);
+    document.getElementById('isolateCard').classList.remove('hidden');
+    const c3 = document.getElementById('c3');
+    c3.className = 'src-tag bg-[#FFF1F0] text-[#CF1322] border border-[#FFA39E] w-fit';
+    c3.textContent = 'withhold ↓（命中一票否决）';
+    document.getElementById('confRows').children[2].querySelector('span:last-child').textContent = '编造初筛命中，自动降档';
+    bindHover();
+    showToast('初筛命中：报告已隔离，置信度降为 withhold', 'error');
+    btn.innerHTML = '再次演示';
+    btn.disabled = false;
+  }
+  function resetAll() {
+    document.getElementById('isolateCard').classList.add('hidden');
+    const c3 = document.getElementById('c3');
+    c3.className = 'src-tag bg-[#F6FFED] text-[#389E0D] border border-[#B7EB8F] w-fit';
+    c3.textContent = 'sufficient';
+    document.getElementById('confRows').children[2].querySelector('span:last-child').textContent = '自检通过';
+    const btn = document.getElementById('screenBtn');
+    btn.disabled = false; btn.textContent = '模拟初筛命中';
+  }
+
+  let mobileDesc = false;
+  function toggleMobileView() {
+    mobileDesc = !mobileDesc;
+    document.getElementById('right-panel').style.display = mobileDesc ? 'block' : 'none';
+    document.getElementById('mobileToggle').innerHTML = mobileDesc ? '<i class="fas fa-desktop"></i>' : '<i class="fas fa-info"></i>';
+  }
+  function init() { drawConnections(); bindHover(); }
+  document.addEventListener('DOMContentLoaded', () => { setTimeout(init, 100); openModal('helpModal'); });
+  let rz; window.addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(init, 150); });
+  document.getElementById('left-panel').addEventListener('scroll', () => requestAnimationFrame(drawConnections));
+  document.getElementById('right-panel').addEventListener('scroll', () => requestAnimationFrame(drawConnections));
+</script>
+</body>
+</html>

@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="icon" href="data:,">
+<title>深度研搜系统 · 充分性与补搜</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+<style>
+  body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft YaHei", sans-serif; overflow: hidden; }
+  ::-webkit-scrollbar { width: 6px; height: 6px; }
+  ::-webkit-scrollbar-track { background: #F5F7FA; }
+  ::-webkit-scrollbar-thumb { background: #c1c1c1; border-radius: 3px; }
+  .proto-element { position: relative; transition: all 0.2s ease; border-radius: 6px; }
+  .proto-element:hover { box-shadow: 0 0 0 2px #165DFF, 0 4px 12px rgba(22,93,255,0.15); background-color: rgba(22,93,255,0.03); }
+  .proto-element.active-highlight { box-shadow: 0 0 0 2px #165DFF, 0 4px 12px rgba(22,93,255,0.2); background-color: rgba(22,93,255,0.05); }
+  .proto-desc { transition: all 0.2s ease; border-radius: 6px; border: 1px solid #fde68a; background-color: #fffbeb; }
+  .proto-desc:hover { background-color: #fef3c7; border-color: #f59e0b; box-shadow: 0 2px 8px rgba(245,158,11,0.15); }
+  .proto-desc.active-highlight { background-color: #fde68a; border-color: #d97706; box-shadow: 0 2px 8px rgba(245,158,11,0.25); }
+  #connections { position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; z-index: 50; }
+  .connection-line { fill: none; stroke: #165DFF; stroke-width: 2; opacity: 0.6; transition: all 0.2s ease; }
+  .connection-line.active { stroke-width: 3; opacity: 1; }
+  .connection-label { fill: #fff; font-size: 12px; font-weight: bold; text-anchor: middle; dominant-baseline: central; }
+  .connection-label-bg { fill: #165DFF; }
+  .nav-item { transition: all 0.15s; cursor: pointer; }
+  .nav-item:hover, .nav-item.active { background: rgba(22,93,255,0.08); color: #165DFF; }
+  .modal-overlay { transition: opacity 0.25s ease; }
+  .modal-content { transition: transform 0.25s ease, opacity 0.25s ease; }
+  .modal-hidden { opacity: 0; pointer-events: none; }
+  .modal-hidden .modal-content { transform: scale(0.95); opacity: 0; }
+  .fade-in { animation: fadein 0.35s ease; }
+  @keyframes fadein { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+  .spin { animation: spin 0.9s linear infinite; display: inline-block; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .toast-item { animation: fadein 0.25s ease; }
+  .mobile-note { display: none; }
+  .mobile-toggle-btn { display: none; position: fixed; bottom: 20px; right: 20px; z-index: 100; width: 48px; height: 48px; border-radius: 50%; background: #165DFF; color: #fff; align-items: center; justify-content: center; box-shadow: 0 4px 12px rgba(22,93,255,0.3); cursor: pointer; border: none; }
+  @media (max-width: 768px) {
+    #app { flex-direction: column; }
+    #left-panel { width: 100% !important; height: 100vh; }
+    #divider, #connections { display: none; }
+    #right-panel { display: none; width: 100% !important; height: 100vh; }
+    .mobile-toggle-btn { display: flex !important; }
+    .mobile-note { display: block; font-size: 11px; color: #86909C; margin-top: 4px; }
+  }
+  .btn-click:active { transform: scale(0.97); }
+  .chk-pass { color: #00B42A; } .chk-fail { color: #F53F3F; }
+  pre.json { font-size: 11px; font-family: ui-monospace, Consolas, monospace; background: #0F1115; color: #A9B7C6; border-radius: 8px; padding: 12px; overflow-x: auto; line-height: 1.6; }
+</style>
+</head>
+<body class="bg-gray-50">
+<button class="mobile-toggle-btn" id="mobileToggle" onclick="toggleMobileView()"><i class="fas fa-info"></i></button>
+
+<div id="app" class="flex h-screen relative">
+  <div id="left-panel" class="w-[80%] overflow-y-auto bg-gray-50 relative">
+    <header class="bg-white border-b border-gray-200 px-6 py-3 flex items-center justify-between sticky top-0 z-10">
+      <div class="flex items-center gap-6">
+        <div class="flex items-center gap-2.5">
+          <div class="w-8 h-8 bg-[#165DFF] rounded-lg flex items-center justify-center text-white"><i class="fas fa-magnifying-glass-chart"></i></div>
+          <span class="text-base font-semibold text-gray-800">深度研搜系统</span>
+        </div>
+        <nav class="flex items-center gap-1 text-sm">
+          <a href="01-研究任务台.html" class="nav-item px-3 py-1.5 rounded-md text-gray-600">研究任务台</a>
+          <span class="nav-item active px-3 py-1.5 rounded-md font-medium">充分性与补搜</span>
+          <a href="03-异常与降级.html" class="nav-item px-3 py-1.5 rounded-md text-gray-600">异常与降级</a>
+          <a href="04-阻断与权限.html" class="nav-item px-3 py-1.5 rounded-md text-gray-600">阻断与权限</a>
+          <a href="05-质量门禁.html" class="nav-item px-3 py-1.5 rounded-md text-gray-600">质量门禁</a>
+        </nav>
+      </div>
+      <span class="text-sm text-gray-600"><i class="fas fa-user-circle mr-1"></i>研究员 · 林岸</span>
+    </header>
+
+    <div class="max-w-6xl mx-auto px-8 py-6">
+      <div class="flex items-start justify-between mb-5">
+        <div>
+          <h2 class="text-xl font-bold text-gray-800">充分性检查与补充检索</h2>
+          <p class="text-sm text-gray-500 mt-1">主智能体汇总各路结论后自检「还差什么」，不足则补搜，最多 3 轮，仍不足如实列出未获取清单</p>
+        </div>
+        <button onclick="resetAll()" class="text-sm text-gray-500 hover:text-gray-700 btn-click px-3 py-1.5"><i class="fas fa-rotate-left mr-1"></i>重置演示</button>
+      </div>
+
+      <div class="grid grid-cols-5 gap-5">
+        <div class="col-span-3 space-y-5">
+          <!-- 任务上下文 -->
+          <div class="bg-white border border-gray-200 rounded-xl p-5">
+            <div class="text-sm font-semibold text-gray-700 mb-2">当前任务</div>
+            <div class="text-sm text-gray-700 bg-gray-50 rounded-lg px-3 py-2.5">华北与华东市场的销售对比及 2026 年趋势</div>
+            <div class="flex flex-wrap gap-1.5 mt-3">
+              <span class="src-tag bg-[#F0F5FF] text-[#2B4ACB]">db · 已返回 4 条要点</span>
+              <span class="src-tag bg-[#E8F3FF] text-[#165DFF]">web · 已返回 5 条要点</span>
+              <span class="src-tag bg-[#F9F0FF] text-[#722ED1]">kb · 已返回 3 条要点</span>
+            </div>
+          </div>
+
+          <!-- 充分性自检 -->
+          <div class="proto-element bg-white border border-gray-200 rounded-xl p-5" data-proto-id="1">
+            <div class="flex items-center justify-between mb-3">
+              <span class="text-sm font-semibold text-gray-800"><i class="fas fa-clipboard-check text-[#165DFF] mr-1.5"></i>充分性自检（sufficiency）</span>
+              <span class="text-xs text-gray-400">研究类默认模板 · 动态 checks</span>
+            </div>
+            <div class="space-y-2 text-sm" id="checksList">
+              <div class="flex items-center justify-between bg-gray-50 rounded-lg px-3 py-2.5"><span class="text-gray-600">direction_covered · 计划方向全覆盖</span><span class="chk-pass" data-k="direction_covered">—</span></div>
+              <div class="flex items-center justify-between bg-gray-50 rounded-lg px-3 py-2.5"><span class="text-gray-600">data_from_real_query · 关键数据来自真实查询</span><span class="chk-pass" data-k="data_from_real_query">—</span></div>
+              <div class="flex items-center justify-between bg-gray-50 rounded-lg px-3 py-2.5"><span class="text-gray-600">trends_with_sources · 趋势判断带来源</span><span class="chk-pass" data-k="trends_with_sources">—</span></div>
+              <div class="flex items-center justify-between bg-gray-50 rounded-lg px-3 py-2.5"><span class="text-gray-600">subquestions_covered · 补充子问题已覆盖</span><span class="chk-pass" data-k="subquestions_covered">—</span></div>
+            </div>
+            <div class="mobile-note">四项为研究类默认检查模板，取数核对类不套用</div>
+          </div>
+
+          <!-- 轮次记录 -->
+          <div id="roundLog" class="bg-white border border-gray-200 rounded-xl p-5">
+            <div class="proto-element flex items-center justify-between mb-3" data-proto-id="2">
+              <span class="text-sm font-semibold text-gray-800">补搜轮次</span>
+              <span class="text-xs text-gray-400">上限 3 轮 · 当前第 <b id="curRound" class="text-[#165DFF]">0</b> 轮</span>
+            </div>
+            <div id="rounds" class="space-y-3"></div>
+            <div class="mt-4 flex gap-2">
+              <div class="proto-element" data-proto-id="3">
+                <button id="runBtn" onclick="runCheck()" class="bg-[#165DFF] hover:bg-blue-600 text-white text-sm px-4 py-2 rounded-lg btn-click transition-colors">执行充分性检查</button>
+              </div>
+              <button onclick="resetAll()" class="text-sm text-gray-500 hover:text-gray-700 btn-click px-3 py-2">重置</button>
+            </div>
+            <div class="mobile-note">每轮检查输出 gaps 与补搜子问题，第 4 轮强制收尾</div>
+          </div>
+        </div>
+
+        <!-- 右列 -->
+        <div class="col-span-2 space-y-5">
+          <div class="bg-white border border-gray-200 rounded-xl p-5">
+            <div class="text-sm font-semibold text-gray-700 mb-3">sufficiency 契约（JSON）</div>
+            <pre class="json" id="jsonView">{
+  "sufficient": null,
+  "checks": { },
+  "gaps": [ ],
+  "next_sub_questions": [ ]
+}</pre>
+            <div class="text-xs text-gray-400 mt-2">LLM 侧五类输出一律 JSON 下发，供前端渲染与评测机自动判分</div>
+          </div>
+
+          <div id="gapCard" class="hidden bg-white border border-gray-200 rounded-xl p-5 fade-in">
+            <div class="proto-element text-sm font-semibold text-gray-800 mb-2" data-proto-id="4"><i class="fas fa-circle-exclamation text-[#FF7D00] mr-1.5"></i>以下信息未能获取</div>
+            <ul class="text-xs text-gray-600 space-y-1.5 list-disc ml-4" id="gapList"></ul>
+            <div class="proto-element flex items-center gap-2 mt-3 text-xs" data-proto-id="5">
+              <span class="text-gray-500">本次交付姿态：</span>
+              <span class="src-tag bg-[#FFF7E8] text-[#D46B08] border border-[#FFCF8D]">带保留交付（reserved）</span>
+            </div>
+            <div class="text-xs text-gray-400 mt-2">带保留交付仍计入任务成功——置信度标签只影响质量预期，不改终态</div>
+            <div class="mobile-note">查不到如实列出，不编造；编造为一票否决项</div>
+          </div>
+        </div>
+      </div>
+      <div class="text-xs text-gray-400 mt-6">页面数据为演示数据</div>
+    </div>
+  </div>
+
+  <div id="divider" class="w-px bg-gray-300"></div>
+
+  <div id="right-panel" class="w-[20%] overflow-y-auto bg-amber-50 border-l-2 border-dashed border-amber-300">
+    <div class="p-4">
+      <div class="mb-4 p-3 bg-amber-100 border border-amber-300 rounded-lg">
+        <div class="flex items-center gap-2 mb-1">
+          <span class="px-2 py-0.5 bg-amber-500 text-white text-[10px] font-bold rounded uppercase tracking-wide">Prototype</span>
+          <span class="text-xs font-semibold text-amber-800">机制说明</span>
+        </div>
+        <p class="text-[11px] text-amber-700 leading-relaxed">悬停左侧界面元素，连线指向对应机制说明。</p>
+      </div>
+      <div class="flex items-center gap-2 mb-4 pb-3 border-b border-amber-200">
+        <i class="fas fa-diagram-project text-amber-600"></i>
+        <h2 class="text-sm font-bold text-amber-900">充分性与补搜 · 5 个关键机制</h2>
+      </div>
+      <div class="space-y-3">
+        <div class="proto-desc p-3" data-proto-id="1">
+          <div class="flex items-start gap-2">
+            <span class="flex-shrink-0 w-6 h-6 bg-amber-500 text-white rounded-full text-xs font-bold flex items-center justify-center">1</span>
+            <div>
+              <h3 class="text-sm font-semibold text-gray-800">动态自检模板</h3>
+              <p class="text-xs text-gray-500 mt-1">研究类四项检查按任务类型注入，取数核对类不套用研究模板。</p>
+            </div>
+          </div>
+        </div>
+        <div class="proto-desc p-3" data-proto-id="2">
+          <div class="flex items-start gap-2">
+            <span class="flex-shrink-0 w-6 h-6 bg-amber-500 text-white rounded-full text-xs font-bold flex items-center justify-center">2</span>
+            <div>
+              <h3 class="text-sm font-semibold text-gray-800">补搜上限 3 轮</h3>
+              <p class="text-xs text-gray-500 mt-1">预算封顶防长尾：到轮次即收尾，宁可带缺口也不无限查。</p>
+            </div>
+          </div>
+        </div>
+        <div class="proto-desc p-3" data-proto-id="3">
+          <div class="flex items-start gap-2">
+            <span class="flex-shrink-0 w-6 h-6 bg-amber-500 text-white rounded-full text-xs font-bold flex items-center justify-center">3</span>
+            <div>
+              <h3 class="text-sm font-semibold text-gray-800">gaps 驱动补搜</h3>
+              <p class="text-xs text-gray-500 mt-1">缺什么逐条列出，补搜子问题由主智能体改写后派回对应来源。</p>
+            </div>
+          </div>
+        </div>
+        <div class="proto-desc p-3" data-proto-id="4">
+          <div class="flex items-start gap-2">
+            <span class="flex-shrink-0 w-6 h-6 bg-amber-500 text-white rounded-full text-xs font-bold flex items-center justify-center">4</span>
+            <div>
+              <h3 class="text-sm font-semibold text-gray-800">未获取清单</h3>
+              <p class="text-xs text-gray-500 mt-1">3 轮后仍不充分则如实列出缺口收尾，不编造——编造是一次即否决的红线。</p>
+            </div>
+          </div>
+        </div>
+        <div class="proto-desc p-3" data-proto-id="5">
+          <div class="flex items-start gap-2">
+            <span class="flex-shrink-0 w-6 h-6 bg-amber-500 text-white rounded-full text-xs font-bold flex items-center justify-center">5</span>
+            <div>
+              <h3 class="text-sm font-semibold text-gray-800">带保留交付</h3>
+              <p class="text-xs text-gray-500 mt-1">有缺口但可成稿时正常出稿，标签显著标注，终态仍算任务成功。</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<svg id="connections" class="absolute top-0 left-0 w-full h-full pointer-events-none"></svg>
+
+<div id="helpModal" class="modal-overlay modal-hidden fixed inset-0 z-[70] flex items-center justify-center bg-black/40">
+  <div class="modal-content bg-white rounded-xl shadow-2xl w-full max-w-md mx-4">
+    <div class="flex items-center justify-between px-6 py-4 border-b border-gray-200">
+      <h3 class="text-lg font-semibold text-gray-800">使用说明</h3>
+      <button onclick="closeModal('helpModal')" class="text-gray-400 hover:text-gray-600"><i class="fas fa-times"></i></button>
+    </div>
+    <div class="px-6 py-4 space-y-3 text-sm text-gray-700">
+      <div class="flex gap-3"><span class="w-5 h-5 bg-[#165DFF] text-white rounded-full text-xs flex items-center justify-center flex-shrink-0 mt-0.5">1</span><span>点击「执行充分性检查」，观察四项自检逐项判定</span></div>
+      <div class="flex gap-3"><span class="w-5 h-5 bg-[#165DFF] text-white rounded-full text-xs flex items-center justify-center flex-shrink-0 mt-0.5">2</span><span>不充分时自动补搜，第 3 轮后仍不满足即强制收尾</span></div>
+      <div class="flex gap-3"><span class="w-5 h-5 bg-[#165DFF] text-white rounded-full text-xs flex items-center justify-center flex-shrink-0 mt-0.5">3</span><span>右侧 JSON 实时反映契约输出，未获取清单与交付姿态同步展示</span></div>
+      <div class="flex gap-3"><span class="w-5 h-5 bg-[#165DFF] text-white rounded-full text-xs flex items-center justify-center flex-shrink-0 mt-0.5">4</span><span>悬停界面元素，右侧连线展示对应产品机制</span></div>
+    </div>
+    <div class="px-6 py-4 border-t border-gray-100 flex justify-end">
+      <button onclick="closeModal('helpModal')" class="bg-[#165DFF] hover:bg-blue-600 text-white text-sm px-5 py-2 rounded-lg btn-click">开始使用</button>
+    </div>
+  </div>
+</div>
+
+<div id="toastBox" class="fixed top-16 left-1/2 -translate-x-1/2 z-[90] space-y-2 pointer-events-none"></div>
+<button onclick="openModal('helpModal')" class="fixed bottom-5 left-5 z-[80] w-10 h-10 rounded-full bg-white border border-gray-300 shadow-md text-gray-500 hover:text-[#165DFF] hover:border-[#165DFF] transition-colors" title="使用说明"><i class="fas fa-question"></i></button>
+
+<script>
+  const svg = document.getElementById('connections');
+  const connections = [];
+  function drawConnections() {
+    if (window.innerWidth <= 768) { svg.innerHTML = ''; return; }
+    svg.innerHTML = ''; connections.length = 0;
+    const svgRect = svg.getBoundingClientRect();
+    document.querySelectorAll('#left-panel .proto-element[data-proto-id]').forEach(leftEl => {
+      const id = leftEl.getAttribute('data-proto-id');
+      const rightEl = document.querySelector(`#right-panel .proto-desc[data-proto-id="${id}"]`);
+      if (!rightEl) return;
+      const lr = leftEl.getBoundingClientRect(), rr = rightEl.getBoundingClientRect();
+      const x1 = lr.right - svgRect.left, y1 = lr.top + lr.height / 2 - svgRect.top;
+      const x2 = rr.left - svgRect.left, y2 = rr.top + rr.height / 2 - svgRect.top;
+      const cp = x1 + (x2 - x1) * 0.5;
+      const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+      path.setAttribute('d', `M ${x1} ${y1} C ${cp} ${y1}, ${cp} ${y2}, ${x2} ${y2}`);
+      path.setAttribute('class', 'connection-line');
+      svg.appendChild(path);
+      const bg = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+      bg.setAttribute('cx', (x1 + x2) / 2); bg.setAttribute('cy', (y1 + y2) / 2); bg.setAttribute('r', 11);
+      bg.setAttribute('class', 'connection-label-bg'); svg.appendChild(bg);
+      const tx = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+      tx.setAttribute('x', (x1 + x2) / 2); tx.setAttribute('y', (y1 + y2) / 2); tx.setAttribute('dy', '0.05em');
+      tx.setAttribute('class', 'connection-label'); tx.textContent = id; svg.appendChild(tx);
+      connections.push({ id, path, leftEl, rightEl });
+    });
+  }
+  function highlight(id, on) {
+    const c = connections.find(c => c.id === id); if (!c) return;
+    c.path.classList.toggle('active', on);
+    c.leftEl.classList.toggle('active-highlight', on);
+    c.rightEl.classList.toggle('active-highlight', on);
+  }
+  function bindHover() {
+    document.querySelectorAll('.proto-element[data-proto-id], .proto-desc[data-proto-id]').forEach(el => {
+      el.addEventListener('mouseenter', () => highlight(el.getAttribute('data-proto-id'), true));
+      el.addEventListener('mouseleave', () => highlight(el.getAttribute('data-proto-id'), false));
+    });
+  }
+  function openModal(id) { document.getElementById(id).classList.remove('modal-hidden'); }
+  function closeModal(id) { document.getElementById(id).classList.add('modal-hidden'); }
+  document.querySelectorAll('.modal-overlay').forEach(o => o.addEventListener('click', e => { if (e.target === o) o.classList.add('modal-hidden'); }));
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') document.querySelectorAll('.modal-overlay').forEach(o => o.classList.add('modal-hidden')); });
+  function showToast(msg, type) {
+    const el = document.createElement('div');
+    el.className = 'toast-item pointer-events-auto flex items-center gap-2 px-4 py-2.5 rounded-lg shadow-lg text-sm text-white ' + (type === 'success' ? 'bg-[#00B42A]' : 'bg-[#F53F3F]');
+    el.innerHTML = `<i class="fas ${type === 'success' ? 'fa-circle-check' : 'fa-circle-xmark'}"></i>${msg}`;
+    document.getElementById('toastBox').appendChild(el); setTimeout(() => el.remove(), 3000);
+  }
+  function sleep(ms) { return new Promise(r => setTimeout(r, ms)); }
+
+  const ROUND_DATA = [
+    { round: 1, fails: ['trends_with_sources'], gaps: ['2026 年分区域拆分预测数据', '华东增长口径的年份基准'], next: ['2026 华东市场预测 公开报告', '华东 2025 基线增长口径'], result: '不充分 → 触发第 1 轮补搜（web）' },
+    { round: 2, fails: ['trends_with_sources'], gaps: ['2026 年分区域拆分预测数据'], next: ['分区域预测 数据拆分口径'], result: '仍不充分 → 触发第 2 轮补搜（web，改写查询重试）' },
+    { round: 3, fails: ['trends_with_sources'], gaps: ['2026 年分区域拆分预测数据'], next: [], result: '补搜 3 轮上限到达 → 强制收尾，输出未获取清单' }
+  ];
+  function renderChecks(fails) {
+    document.querySelectorAll('#checksList [data-k]').forEach(el => {
+      const bad = fails.includes(el.dataset.k);
+      el.className = bad ? 'chk-fail' : 'chk-pass';
+      el.innerHTML = bad ? '<i class="fas fa-circle-xmark"></i> 未通过' : '<i class="fas fa-circle-check"></i> 通过';
+    });
+  }
+  function renderJson(sufficient, fails, gaps, next) {
+    const checks = {};
+    ['direction_covered','data_from_real_query','trends_with_sources','subquestions_covered'].forEach(k => checks[k] = !fails.includes(k));
+    document.getElementById('jsonView').textContent = JSON.stringify({ sufficient, checks, gaps, next_sub_questions: next }, null, 2);
+  }
+  function addRound(d) {
+    document.getElementById('curRound').textContent = d.round;
+    const box = document.createElement('div');
+    box.className = 'bg-gray-50 border border-gray-100 rounded-lg p-3 fade-in';
+    box.innerHTML = `<div class="flex items-center justify-between text-xs mb-2">
+        <span class="font-medium text-gray-700">第 ${d.round} 轮充分性检查</span>
+        <span class="${d.round < 3 ? 'text-[#FF7D00]' : 'text-[#F53F3F]'}">${d.result}</span>
+      </div>
+      <div class="text-xs text-gray-500 space-y-1">
+        <div><b>gaps：</b>${d.gaps.join('；')}</div>
+        ${d.next.length ? `<div><b>补搜子问题：</b>${d.next.join('；')}</div>` : ''}
+      </div>`;
+    document.getElementById('rounds').appendChild(box);
+  }
+  async function runCheck() {
+    const btn = document.getElementById('runBtn');
+    if (btn.disabled) return;
+    btn.disabled = true;
+    document.getElementById('rounds').innerHTML = '';
+    document.getElementById('gapCard').classList.add('hidden');
+    document.getElementById('curRound').textContent = '0';
+    renderChecks([]); renderJson(null, [], [], []);
+
+    for (const d of ROUND_DATA) {
+      await sleep(900);
+      renderChecks(d.fails);
+      renderJson(d.round < 3 ? false : false, d.fails, d.gaps, d.next);
+      addRound(d);
+      showToast(`第 ${d.round} 轮：${d.round < 3 ? '不充分，触发补搜' : '到达补搜上限'}`, d.round < 3 ? 'success' : 'error');
+      if (d.round < 3) await sleep(700);
+    }
+    await sleep(600);
+    document.getElementById('gapList').innerHTML = '<li>2026 年分区域拆分预测数据（库内无该时段，公网未检索到公开拆分口径）</li><li>华东增长口径的 2025 年基准值（内部纪要未明确年份）</li>';
+    document.getElementById('gapCard').classList.remove('hidden');
+    renderJson(false, ROUND_DATA[2].fails, ['2026 年分区域拆分预测数据', '华东增长口径的 2025 年基准值'], []);
+    bindHover();
+    btn.disabled = false;
+  }
+  function resetAll() {
+    document.getElementById('rounds').innerHTML = '';
+    document.getElementById('gapCard').classList.add('hidden');
+    document.getElementById('curRound').textContent = '0';
+    renderChecks([]); renderJson(null, [], [], []);
+    document.getElementById('runBtn').disabled = false;
+  }
+
+  let mobileDesc = false;
+  function toggleMobileView() {
+    mobileDesc = !mobileDesc;
+    document.getElementById('right-panel').style.display = mobileDesc ? 'block' : 'none';
+    document.getElementById('mobileToggle').innerHTML = mobileDesc ? '<i class="fas fa-desktop"></i>' : '<i class="fas fa-info"></i>';
+  }
+  function init() { drawConnections(); bindHover(); }
+  document.addEventListener('DOMContentLoaded', () => { setTimeout(init, 100); openModal('helpModal'); });
+  let rz; window.addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(init, 150); });
+  document.getElementById('left-panel').addEventListener('scroll', () => requestAnimationFrame(drawConnections));
+  document.getElementById('right-panel').addEventListener('scroll', () => requestAnimationFrame(drawConnections));
+</script>
+</body>
+</html>

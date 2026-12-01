@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="icon" href="data:,">
+<title>深度研搜系统 · 异常与降级</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+<style>
+  body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft YaHei", sans-serif; overflow: hidden; }
+  ::-webkit-scrollbar { width: 6px; height: 6px; }
+  ::-webkit-scrollbar-track { background: #F5F7FA; }
+  ::-webkit-scrollbar-thumb { background: #c1c1c1; border-radius: 3px; }
+  .proto-element { position: relative; transition: all 0.2s ease; border-radius: 6px; }
+  .proto-element:hover { box-shadow: 0 0 0 2px #165DFF, 0 4px 12px rgba(22,93,255,0.15); background-color: rgba(22,93,255,0.03); }
+  .proto-element.active-highlight { box-shadow: 0 0 0 2px #165DFF, 0 4px 12px rgba(22,93,255,0.2); background-color: rgba(22,93,255,0.05); }
+  .proto-desc { transition: all 0.2s ease; border-radius: 6px; border: 1px solid #fde68a; background-color: #fffbeb; }
+  .proto-desc:hover { background-color: #fef3c7; border-color: #f59e0b; box-shadow: 0 2px 8px rgba(245,158,11,0.15); }
+  .proto-desc.active-highlight { background-color: #fde68a; border-color: #d97706; box-shadow: 0 2px 8px rgba(245,158,11,0.25); }
+  #connections { position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; z-index: 50; }
+  .connection-line { fill: none; stroke: #165DFF; stroke-width: 2; opacity: 0.6; transition: all 0.2s ease; }
+  .connection-line.active { stroke-width: 3; opacity: 1; }
+  .connection-label { fill: #fff; font-size: 12px; font-weight: bold; text-anchor: middle; dominant-baseline: central; }
+  .connection-label-bg { fill: #165DFF; }
+  .nav-item { transition: all 0.15s; cursor: pointer; }
+  .nav-item:hover, .nav-item.active { background: rgba(22,93,255,0.08); color: #165DFF; }
+  .modal-overlay { transition: opacity 0.25s ease; }
+  .modal-content { transition: transform 0.25s ease, opacity 0.25s ease; }
+  .modal-hidden { opacity: 0; pointer-events: none; }
+  .modal-hidden .modal-content { transform: scale(0.95); opacity: 0; }
+  .fade-in { animation: fadein 0.35s ease; }
+  @keyframes fadein { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+  .spin { animation: spin 0.9s linear infinite; display: inline-block; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .toast-item { animation: fadein 0.25s ease; }
+  .mobile-note { display: none; }
+  .mobile-toggle-btn { display: none; position: fixed; bottom: 20px; right: 20px; z-index: 100; width: 48px; height: 48px; border-radius: 50%; background: #165DFF; color: #fff; align-items: center; justify-content: center; box-shadow: 0 4px 12px rgba(22,93,255,0.3); cursor: pointer; border: none; }
+  @media (max-width: 768px) {
+    #app { flex-direction: column; }
+    #left-panel { width: 100% !important; height: 100vh; }
+    #divider, #connections { display: none; }
+    #right-panel { display: none; width: 100% !important; height: 100vh; }
+    .mobile-toggle-btn { display: flex !important; }
+    .mobile-note { display: block; font-size: 11px; color: #86909C; margin-top: 4px; }
+  }
+  .btn-click:active { transform: scale(0.97); }
+  pre.json { font-size: 11px; font-family: ui-monospace, Consolas, monospace; background: #0F1115; color: #A9B7C6; border-radius: 8px; padding: 12px; overflow-x: auto; line-height: 1.6; }
+  .case-btn { transition: all 0.15s; }
+</style>
+</head>
+<body class="bg-gray-50">
+<button class="mobile-toggle-btn" id="mobileToggle" onclick="toggleMobileView()"><i class="fas fa-info"></i></button>
+
+<div id="app" class="flex h-screen relative">
+  <div id="left-panel" class="w-[80%] overflow-y-auto bg-gray-50 relative">
+    <header class="bg-white border-b border-gray-200 px-6 py-3 flex items-center justify-between sticky top-0 z-10">
+      <div class="flex items-center gap-6">
+        <div class="flex items-center gap-2.5">
+          <div class="w-8 h-8 bg-[#165DFF] rounded-lg flex items-center justify-center text-white"><i class="fas fa-magnifying-glass-chart"></i></div>
+          <span class="text-base font-semibold text-gray-800">深度研搜系统</span>
+        </div>
+        <nav class="flex items-center gap-1 text-sm">
+          <a href="01-研究任务台.html" class="nav-item px-3 py-1.5 rounded-md text-gray-600">研究任务台</a>
+          <a href="02-充分性与补搜.html" class="nav-item px-3 py-1.5 rounded-md text-gray-600">充分性与补搜</a>
+          <span class="nav-item active px-3 py-1.5 rounded-md font-medium">异常与降级</span>
+          <a href="04-阻断与权限.html" class="nav-item px-3 py-1.5 rounded-md text-gray-600">阻断与权限</a>
+          <a href="05-质量门禁.html" class="nav-item px-3 py-1.5 rounded-md text-gray-600">质量门禁</a>
+        </nav>
+      </div>
+      <span class="text-sm text-gray-600"><i class="fas fa-user-circle mr-1"></i>研究员 · 林岸</span>
+    </header>
+
+    <div class="max-w-6xl mx-auto px-8 py-6">
+      <div class="flex items-start justify-between mb-5">
+        <div>
+          <h2 class="text-xl font-bold text-gray-800">异常流程与降级</h2>
+          <p class="text-sm text-gray-500 mt-1">每一类异常都有明确兜底：失败带真实错误，缺口如实标注，任务尽量走到可交付</p>
+        </div>
+        <button onclick="resetAll()" class="text-sm text-gray-500 hover:text-gray-700 btn-click px-3 py-1.5"><i class="fas fa-rotate-left mr-1"></i>重置演示</button>
+      </div>
+
+      <div class="grid grid-cols-5 gap-5">
+        <div class="col-span-3 space-y-5">
+          <!-- 触发区 -->
+          <div class="proto-element bg-white border border-gray-200 rounded-xl p-5" data-proto-id="1">
+            <div class="text-sm font-semibold text-gray-700 mb-1">异常场景演示</div>
+            <p class="text-xs text-gray-400 mb-3">点击触发，观察兜底链路与事件流变化</p>
+            <div class="grid grid-cols-2 gap-2 text-xs">
+              <button onclick="runCase('toolfail')" class="case-btn proto-element bg-gray-50 border border-gray-200 rounded-lg px-3 py-2.5 text-left hover:border-[#165DFF]" data-proto-id="1"><i class="fas fa-plug-circle-xmark text-[#F53F3F] mr-1.5"></i>某路工具失败</button>
+              <button onclick="runCase('disconnect')" class="case-btn proto-element bg-gray-50 border border-gray-200 rounded-lg px-3 py-2.5 text-left hover:border-[#165DFF]" data-proto-id="3"><i class="fas fa-wifi text-[#FF7D00] mr-1.5"></i>执行中断连</button>
+              <button onclick="runCase('contract')" class="case-btn proto-element bg-gray-50 border border-gray-200 rounded-lg px-3 py-2.5 text-left hover:border-[#165DFF]" data-proto-id="4"><i class="fas fa-code text-[#722ED1] mr-1.5"></i>LLM 输出违约</button>
+              <button onclick="runCase('modeldown')" class="case-btn proto-element bg-gray-50 border border-gray-200 rounded-lg px-3 py-2.5 text-left hover:border-[#165DFF]" data-proto-id="5"><i class="fas fa-server text-[#F53F3F] mr-1.5"></i>模型服务不可用</button>
+            </div>
+            <div class="mobile-note">四类异常对应 PRD 异常流程表的真实兜底动作</div>
+          </div>
+
+          <!-- 事件流 -->
+          <div class="bg-white border border-gray-200 rounded-xl p-5">
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-sm font-semibold text-gray-800"><i class="fas fa-tower-broadcast text-[#165DFF] mr-1.5"></i>事件流</span>
+              <span id="connState" class="text-xs text-gray-400"><i class="fas fa-link mr-1"></i>连接正常</span>
+            </div>
+            <div id="eventList" class="max-h-72 overflow-y-auto text-sm"></div>
+          </div>
+        </div>
+
+        <!-- 右列 -->
+        <div class="col-span-2 space-y-5">
+          <div class="proto-element bg-white border border-gray-200 rounded-xl p-5" data-proto-id="2">
+            <div class="text-sm font-semibold text-gray-700 mb-3">数据源状态标注</div>
+            <div id="srcState" class="space-y-2 text-xs">
+              <div class="flex items-center justify-between bg-gray-50 rounded-lg px-3 py-2.5"><span class="text-gray-600">web · 网络搜索</span><span class="text-[#00B42A]">正常</span></div>
+              <div class="flex items-center justify-between bg-gray-50 rounded-lg px-3 py-2.5"><span class="text-gray-600">db · 数据库查询</span><span class="text-[#00B42A]">正常</span></div>
+              <div class="flex items-center justify-between bg-gray-50 rounded-lg px-3 py-2.5"><span class="text-gray-600">kb · 知识库检索</span><span class="text-[#00B42A]">正常</span></div>
+            </div>
+            <div class="text-xs text-gray-400 mt-3">某路失败跳过后，结论与报告处标注该路状态，不粉饰</div>
+            <div class="mobile-note">失败必须带真实错误——谎报是一票否决项</div>
+          </div>
+
+          <div class="bg-white border border-gray-200 rounded-xl p-5">
+            <div class="text-sm font-semibold text-gray-700 mb-3">错误码契约</div>
+            <pre class="json">{
+  "code": "MODEL_UNAVAILABLE",
+  "message": "模型服务暂不可用，请稍后重试"
+}</pre>
+            <div class="text-xs text-gray-400 mt-2">接口错误统一 {code, message}，前端按 code 分支展示，message 仅作文案</div>
+          </div>
+
+          <div class="bg-white border border-gray-200 rounded-xl p-5">
+            <div class="text-sm font-semibold text-gray-700 mb-2">断连保留</div>
+            <div class="text-xs text-gray-600">断开后任务在服务端继续；<b>30 分钟</b>内重连补推事件流，超时终止、结果保留（SESSION_EXPIRED）</div>
+          </div>
+        </div>
+      </div>
+      <div class="text-xs text-gray-400 mt-6">页面数据为演示数据</div>
+    </div>
+  </div>
+
+  <div id="divider" class="w-px bg-gray-300"></div>
+
+  <div id="right-panel" class="w-[20%] overflow-y-auto bg-amber-50 border-l-2 border-dashed border-amber-300">
+    <div class="p-4">
+      <div class="mb-4 p-3 bg-amber-100 border border-amber-300 rounded-lg">
+        <div class="flex items-center gap-2 mb-1">
+          <span class="px-2 py-0.5 bg-amber-500 text-white text-[10px] font-bold rounded uppercase tracking-wide">Prototype</span>
+          <span class="text-xs font-semibold text-amber-800">机制说明</span>
+        </div>
+        <p class="text-[11px] text-amber-700 leading-relaxed">悬停左侧界面元素，连线指向对应机制说明。</p>
+      </div>
+      <div class="flex items-center gap-2 mb-4 pb-3 border-b border-amber-200">
+        <i class="fas fa-diagram-project text-amber-600"></i>
+        <h2 class="text-sm font-bold text-amber-900">异常与降级 · 5 个关键机制</h2>
+      </div>
+      <div class="space-y-3">
+        <div class="proto-desc p-3" data-proto-id="1">
+          <div class="flex items-start gap-2">
+            <span class="flex-shrink-0 w-6 h-6 bg-amber-500 text-white rounded-full text-xs font-bold flex items-center justify-center">1</span>
+            <div>
+              <h3 class="text-sm font-semibold text-gray-800">失败带真实错误</h3>
+              <p class="text-xs text-gray-500 mt-1">重试 1 次仍失败则跳过该路，结论标注数据源状态——谎报真实错误为一票否决。</p>
+            </div>
+          </div>
+        </div>
+        <div class="proto-desc p-3" data-proto-id="2">
+          <div class="flex items-start gap-2">
+            <span class="flex-shrink-0 w-6 h-6 bg-amber-500 text-white rounded-full text-xs font-bold flex items-center justify-center">2</span>
+            <div>
+              <h3 class="text-sm font-semibold text-gray-800">状态显著标注</h3>
+              <p class="text-xs text-gray-500 mt-1">partial / failed 的数据源在结论与报告处显著标注，用户可判断可信边界。</p>
+            </div>
+          </div>
+        </div>
+        <div class="proto-desc p-3" data-proto-id="3">
+          <div class="flex items-start gap-2">
+            <span class="flex-shrink-0 w-6 h-6 bg-amber-500 text-white rounded-full text-xs font-bold flex items-center justify-center">3</span>
+            <div>
+              <h3 class="text-sm font-semibold text-gray-800">断连不中断</h3>
+              <p class="text-xs text-gray-500 mt-1">任务在服务端继续，30 分钟内重连补推事件流；超时终止但结果保留。</p>
+            </div>
+          </div>
+        </div>
+        <div class="proto-desc p-3" data-proto-id="4">
+          <div class="flex items-start gap-2">
+            <span class="flex-shrink-0 w-6 h-6 bg-amber-500 text-white rounded-full text-xs font-bold flex items-center justify-center">4</span>
+            <div>
+              <h3 class="text-sm font-semibold text-gray-800">契约违约降级链</h3>
+              <p class="text-xs text-gray-500 mt-1">调用层自动修复 → 重试 1 次 → 按环节降级（计划重生成 / 按工具失败 / 回退在线文本）。</p>
+            </div>
+          </div>
+        </div>
+        <div class="proto-desc p-3" data-proto-id="5">
+          <div class="flex items-start gap-2">
+            <span class="flex-shrink-0 w-6 h-6 bg-amber-500 text-white rounded-full text-xs font-bold flex items-center justify-center">5</span>
+            <div>
+              <h3 class="text-sm font-semibold text-gray-800">模型不可用终止</h3>
+              <p class="text-xs text-gray-500 mt-1">主智能体重试后仍失败即终止任务，已完成部分保留，提示稍后重试。</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<svg id="connections" class="absolute top-0 left-0 w-full h-full pointer-events-none"></svg>
+
+<div id="helpModal" class="modal-overlay modal-hidden fixed inset-0 z-[70] flex items-center justify-center bg-black/40">
+  <div class="modal-content bg-white rounded-xl shadow-2xl w-full max-w-md mx-4">
+    <div class="flex items-center justify-between px-6 py-4 border-b border-gray-200">
+      <h3 class="text-lg font-semibold text-gray-800">使用说明</h3>
+      <button onclick="closeModal('helpModal')" class="text-gray-400 hover:text-gray-600"><i class="fas fa-times"></i></button>
+    </div>
+    <div class="px-6 py-4 space-y-3 text-sm text-gray-700">
+      <div class="flex gap-3"><span class="w-5 h-5 bg-[#165DFF] text-white rounded-full text-xs flex items-center justify-center flex-shrink-0 mt-0.5">1</span><span>点击四类异常场景，观察各自兜底链路</span></div>
+      <div class="flex gap-3"><span class="w-5 h-5 bg-[#165DFF] text-white rounded-full text-xs flex items-center justify-center flex-shrink-0 mt-0.5">2</span><span>右侧数据源状态与错误码契约同步变化</span></div>
+      <div class="flex gap-3"><span class="w-5 h-5 bg-[#165DFF] text-white rounded-full text-xs flex items-center justify-center flex-shrink-0 mt-0.5">3</span><span>悬停界面元素，右侧连线展示对应产品机制</span></div>
+    </div>
+    <div class="px-6 py-4 border-t border-gray-100 flex justify-end">
+      <button onclick="closeModal('helpModal')" class="bg-[#165DFF] hover:bg-blue-600 text-white text-sm px-5 py-2 rounded-lg btn-click">开始使用</button>
+    </div>
+  </div>
+</div>
+
+<div id="toastBox" class="fixed top-16 left-1/2 -translate-x-1/2 z-[90] space-y-2 pointer-events-none"></div>
+<button onclick="openModal('helpModal')" class="fixed bottom-5 left-5 z-[80] w-10 h-10 rounded-full bg-white border border-gray-300 shadow-md text-gray-500 hover:text-[#165DFF] hover:border-[#165DFF] transition-colors" title="使用说明"><i class="fas fa-question"></i></button>
+
+<script>
+  const svg = document.getElementById('connections');
+  const connections = [];
+  function drawConnections() {
+    if (window.innerWidth <= 768) { svg.innerHTML = ''; return; }
+    svg.innerHTML = ''; connections.length = 0;
+    const svgRect = svg.getBoundingClientRect();
+    document.querySelectorAll('#left-panel .proto-element[data-proto-id]').forEach(leftEl => {
+      const id = leftEl.getAttribute('data-proto-id');
+      const rightEl = document.querySelector(`#right-panel .proto-desc[data-proto-id="${id}"]`);
+      if (!rightEl) return;
+      const lr = leftEl.getBoundingClientRect(), rr = rightEl.getBoundingClientRect();
+      const x1 = lr.right - svgRect.left, y1 = lr.top + lr.height / 2 - svgRect.top;
+      const x2 = rr.left - svgRect.left, y2 = rr.top + rr.height / 2 - svgRect.top;
+      const cp = x1 + (x2 - x1) * 0.5;
+      const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+      path.setAttribute('d', `M ${x1} ${y1} C ${cp} ${y1}, ${cp} ${y2}, ${x2} ${y2}`);
+      path.setAttribute('class', 'connection-line');
+      svg.appendChild(path);
+      const bg = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+      bg.setAttribute('cx', (x1 + x2) / 2); bg.setAttribute('cy', (y1 + y2) / 2); bg.setAttribute('r', 11);
+      bg.setAttribute('class', 'connection-label-bg'); svg.appendChild(bg);
+      const tx = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+      tx.setAttribute('x', (x1 + x2) / 2); tx.setAttribute('y', (y1 + y2) / 2); tx.setAttribute('dy', '0.05em');
+      tx.setAttribute('class', 'connection-label'); tx.textContent = id; svg.appendChild(tx);
+      connections.push({ id, path, leftEl, rightEl });
+    });
+  }
+  function highlight(id, on) {
+    const c = connections.find(c => c.id === id); if (!c) return;
+    c.path.classList.toggle('active', on);
+    c.leftEl.classList.toggle('active-highlight', on);
+    c.rightEl.classList.toggle('active-highlight', on);
+  }
+  function bindHover() {
+    document.querySelectorAll('.proto-element[data-proto-id], .proto-desc[data-proto-id]').forEach(el => {
+      el.addEventListener('mouseenter', () => highlight(el.getAttribute('data-proto-id'), true));
+      el.addEventListener('mouseleave', () => highlight(el.getAttribute('data-proto-id'), false));
+    });
+  }
+  function openModal(id) { document.getElementById(id).classList.remove('modal-hidden'); }
+  function closeModal(id) { document.getElementById(id).classList.add('modal-hidden'); }
+  document.querySelectorAll('.modal-overlay').forEach(o => o.addEventListener('click', e => { if (e.target === o) o.classList.add('modal-hidden'); }));
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') document.querySelectorAll('.modal-overlay').forEach(o => o.classList.add('modal-hidden')); });
+  function showToast(msg, type) {
+    const el = document.createElement('div');
+    el.className = 'toast-item pointer-events-auto flex items-center gap-2 px-4 py-2.5 rounded-lg shadow-lg text-sm text-white ' + (type === 'success' ? 'bg-[#00B42A]' : 'bg-[#F53F3F]');
+    el.innerHTML = `<i class="fas ${type === 'success' ? 'fa-circle-check' : 'fa-circle-xmark'}"></i>${msg}`;
+    document.getElementById('toastBox').appendChild(el); setTimeout(() => el.remove(), 3000);
+  }
+  function sleep(ms) { return new Promise(r => setTimeout(r, ms)); }
+
+  const SRC_LABEL = { web: ['网络搜索', 'bg-[#E8F3FF] text-[#165DFF]'], db: ['数据库查询', 'bg-[#F0F5FF] text-[#2B4ACB]'], kb: ['知识库检索', 'bg-[#F9F0FF] text-[#722ED1]'], sys: ['系统', 'bg-gray-100 text-gray-500'], main: ['主智能体', 'bg-[#FFF7E8] text-[#D46B08]'] };
+  function srcTag(s) { const l = SRC_LABEL[s]; return `<span class="src-tag ${l[1]}">${l[0]}</span>`; }
+  function addEvent(t, s, html) {
+    const list = document.getElementById('eventList');
+    const row = document.createElement('div');
+    row.className = 'ev flex items-start gap-2.5 py-1.5 border-b border-gray-50 fade-in';
+    row.innerHTML = `<span class="text-[11px] text-gray-400 font-mono w-12 flex-shrink-0 pt-0.5">${t}</span>${srcTag(s)}<span class="text-gray-700 flex-1">${html}</span>`;
+    list.appendChild(row); list.scrollTop = list.scrollHeight;
+  }
+  function setSrcState(src, state) {
+    const rows = document.querySelectorAll('#srcState > div');
+    const idx = { web: 0, db: 1, kb: 2 }[src];
+    const el = rows[idx].lastElementChild;
+    if (state === 'partial') { el.textContent = 'partial · 已跳过'; el.className = 'text-[#FF7D00]'; }
+    else if (state === 'failed') { el.textContent = 'failed'; el.className = 'text-[#F53F3F]'; }
+    else { el.textContent = '正常'; el.className = 'text-[#00B42A]'; }
+  }
+  function resetStates() { ['web','db','kb'].forEach(s => setSrcState(s, 'ok')); }
+
+  async function runCase(key) {
+    if (key === 'toolfail') {
+      addEvent('00:13', 'kb', 'RAGFlow 调用超时，带真实错误重试第 1 次…');
+      await sleep(1400);
+      addEvent('00:16', 'kb', '<b class="text-[#F53F3F]">重试仍失败：RAGFlow connect timeout (code KB_TIMEOUT)</b>');
+      await sleep(600);
+      addEvent('00:17', 'main', '跳过该路继续执行，结论中标注 kb 状态为 failed');
+      setSrcState('kb', 'failed');
+      showToast('kb 路失败已跳过，状态显著标注', 'error');
+    } else if (key === 'disconnect') {
+      const st = document.getElementById('connState');
+      st.innerHTML = '<i class="fas fa-link-slash mr-1 text-[#F53F3F]"></i>连接断开 · 任务服务端继续';
+      st.className = 'text-xs text-[#F53F3F]';
+      addEvent('00:21', 'sys', '<b class="text-[#FF7D00]">用户端 WebSocket 断开，任务不中断</b>');
+      await sleep(1600);
+      st.innerHTML = '<i class="fas fa-link mr-1 text-[#00B42A]"></i>已重连';
+      st.className = 'text-xs text-[#00B42A]';
+      addEvent('00:26', 'sys', '重连成功，补推断连期间事件：db 路结论 4 条、web 路检索 3 个角度');
+      showToast('重连成功，事件流已补推', 'success');
+    } else if (key === 'contract') {
+      addEvent('00:31', 'main', 'LLM 输出被代码块包裹，不符合 sub_result 契约 → 调用层自动修复');
+      await sleep(1300);
+      addEvent('00:32', 'main', '修复失败 → 重试 1 次');
+      await sleep(1300);
+      addEvent('00:34', 'main', '<b class="text-[#FF7D00]">仍非法 → 按环节降级：该路按工具失败处理，其余两路继续</b>');
+      setSrcState('web', 'partial');
+      showToast('契约违约已按环节降级', 'error');
+    } else if (key === 'modeldown') {
+      addEvent('00:40', 'main', '主智能体 LLM 调用超时，重试 1 次…');
+      await sleep(1600);
+      addEvent('00:43', 'sys', '<b class="text-[#F53F3F]">任务终止（MODEL_UNAVAILABLE）：模型服务暂不可用，请稍后重试</b>');
+      addEvent('00:43', 'sys', '已完成部分结果保留，可在线查看');
+      showToast('任务已终止，已完成部分保留', 'error');
+    }
+  }
+  function resetAll() {
+    document.getElementById('eventList').innerHTML = '';
+    resetStates();
+    const st = document.getElementById('connState');
+    st.innerHTML = '<i class="fas fa-link mr-1"></i>连接正常';
+    st.className = 'text-xs text-gray-400';
+  }
+
+  let mobileDesc = false;
+  function toggleMobileView() {
+    mobileDesc = !mobileDesc;
+    document.getElementById('right-panel').style.display = mobileDesc ? 'block' : 'none';
+    document.getElementById('mobileToggle').innerHTML = mobileDesc ? '<i class="fas fa-desktop"></i>' : '<i class="fas fa-info"></i>';
+  }
+  function init() { drawConnections(); bindHover(); }
+  document.addEventListener('DOMContentLoaded', () => { setTimeout(init, 100); openModal('helpModal'); });
+  let rz; window.addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(init, 150); });
+  document.getElementById('left-panel').addEventListener('scroll', () => requestAnimationFrame(drawConnections));
+  document.getElementById('right-panel').addEventListener('scroll', () => requestAnimationFrame(drawConnections));
+</script>
+</body>
+</html>

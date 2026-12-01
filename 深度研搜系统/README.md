@@ -49,6 +49,20 @@
 
 ---
 
+## 交互式原型
+
+5 页可交互原型（无需部署，双击 HTML 即可打开）：左界面 + 右机制说明连线标注，覆盖执行计划可见可取消、充分性自检与补搜上限、异常降级链、高风险阻断处置、质量门禁与置信度降档的核心产品机制。
+
+| 页面 | 交互原型 | 截图预览 |
+|---|---|---|
+| 研究任务台（主链路） | [01-研究任务台.html](./交互原型/01-研究任务台.html) | [![](./交互原型/screenshots/01-研究任务台.png)](./交互原型/screenshots/01-研究任务台.png) |
+| 充分性与补搜 | [02-充分性与补搜.html](./交互原型/02-充分性与补搜.html) | [![](./交互原型/screenshots/02-充分性与补搜.png)](./交互原型/screenshots/02-充分性与补搜.png) |
+| 异常与降级 | [03-异常与降级.html](./交互原型/03-异常与降级.html) | [![](./交互原型/screenshots/03-异常与降级.png)](./交互原型/screenshots/03-异常与降级.png) |
+| 阻断与权限 | [04-阻断与权限.html](./交互原型/04-阻断与权限.html) | [![](./交互原型/screenshots/04-阻断与权限.png)](./交互原型/screenshots/04-阻断与权限.png) |
+| 质量门禁 | [05-质量门禁.html](./交互原型/05-质量门禁.html) | [![](./交互原型/screenshots/05-质量门禁.png)](./交互原型/screenshots/05-质量门禁.png) |
+
+---
+
 详细设计（行为合同全文、Eval Spec 与 judge 配置、能力边界、成本降级链、灰度与回滚）见 **[深度搜索系统-PRD.pdf](./深度搜索系统-PRD.pdf)**。
 
 | 深入阅读 | 内容 |
@@ -56,6 +70,7 @@
 | [deepsearch-agents/](./deepsearch-agents/) | 源码：主智能体 + 三路子智能体 + WebSocket 事件流 + FastAPI |
 | [示例产出/](./示例产出/) | 系统真实生成的两份报告（网搜路：创新药出海交易研究；数据库路：药品库存分析） |
 | [deepsearch-agents/docs/images/](./deepsearch-agents/docs/images/) | 系统架构图与交互截图 |
+| [交互原型/](./交互原型/) | 5 页交互式原型（HTML）与全页截图 |
 
 > 技术栈：Python + DeepAgents + FastAPI + WebSocket ｜ Tavily（网搜）+ MySQL（企业库）+ RAGFlow（知识库）
 
