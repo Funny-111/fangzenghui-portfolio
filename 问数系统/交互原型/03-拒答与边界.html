@@ -1,0 +1,356 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="icon" href="data:,">
+<title>问数系统 · 拒答与边界</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+<style>
+  body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft YaHei", sans-serif; overflow: hidden; }
+  ::-webkit-scrollbar { width: 6px; height: 6px; }
+  ::-webkit-scrollbar-track { background: #F5F7FA; }
+  ::-webkit-scrollbar-thumb { background: #c1c1c1; border-radius: 3px; }
+
+  .proto-element { position: relative; transition: all 0.2s ease; border-radius: 6px; }
+  .proto-element:hover { box-shadow: 0 0 0 2px #165DFF, 0 4px 12px rgba(22,93,255,0.15); background-color: rgba(22,93,255,0.03); }
+  .proto-element.active-highlight { box-shadow: 0 0 0 2px #165DFF, 0 4px 12px rgba(22,93,255,0.2); background-color: rgba(22,93,255,0.05); }
+  .proto-desc { transition: all 0.2s ease; border-radius: 6px; border: 1px solid #fde68a; background-color: #fffbeb; }
+  .proto-desc:hover { background-color: #fef3c7; border-color: #f59e0b; box-shadow: 0 2px 8px rgba(245,158,11,0.15); }
+  .proto-desc.active-highlight { background-color: #fde68a; border-color: #d97706; box-shadow: 0 2px 8px rgba(245,158,11,0.25); }
+
+  #connections { position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; z-index: 50; }
+  .connection-line { fill: none; stroke: #165DFF; stroke-width: 2; opacity: 0.6; transition: all 0.2s ease; }
+  .connection-line.active { stroke-width: 3; opacity: 1; }
+  .connection-label { fill: #fff; font-size: 12px; font-weight: bold; text-anchor: middle; dominant-baseline: central; }
+  .connection-label-bg { fill: #165DFF; }
+
+  .nav-item { transition: all 0.15s; cursor: pointer; }
+  .nav-item:hover, .nav-item.active { background: rgba(22,93,255,0.08); color: #165DFF; }
+  .trigger-btn { transition: all 0.15s; }
+  .modal-overlay { transition: opacity 0.25s ease; }
+  .modal-content { transition: transform 0.25s ease, opacity 0.25s ease; }
+  .modal-hidden { opacity: 0; pointer-events: none; }
+  .modal-hidden .modal-content { transform: scale(0.95); opacity: 0; }
+  .fade-in { animation: fadein 0.35s ease; }
+  @keyframes fadein { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+  .spin { animation: spin 0.9s linear infinite; display: inline-block; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .toast-item { animation: fadein 0.25s ease; }
+  .mobile-note { display: none; }
+  .mobile-toggle-btn { display: none; position: fixed; bottom: 20px; right: 20px; z-index: 100; width: 48px; height: 48px; border-radius: 50%; background: #165DFF; color: #fff; align-items: center; justify-content: center; box-shadow: 0 4px 12px rgba(22,93,255,0.3); cursor: pointer; border: none; }
+  @media (max-width: 768px) {
+    #app { flex-direction: column; }
+    #left-panel { width: 100% !important; height: 100vh; }
+    #divider, #connections { display: none; }
+    #right-panel { display: none; width: 100% !important; height: 100vh; }
+    .mobile-toggle-btn { display: flex !important; }
+    .mobile-note { display: block; font-size: 11px; color: #86909C; margin-top: 4px; }
+  }
+  textarea:focus { outline: none; border-color: #165DFF !important; box-shadow: 0 0 0 3px rgba(22,93,255,0.1); }
+  .btn-click:active { transform: scale(0.97); }
+</style>
+</head>
+<body class="bg-gray-50">
+<button class="mobile-toggle-btn" id="mobileToggle" onclick="toggleMobileView()"><i class="fas fa-info"></i></button>
+
+<div id="app" class="flex h-screen relative">
+  <div id="left-panel" class="w-[80%] overflow-y-auto bg-gray-50 relative">
+    <header class="bg-white border-b border-gray-200 px-6 py-3 flex items-center justify-between sticky top-0 z-10">
+      <div class="flex items-center gap-6">
+        <div class="flex items-center gap-2.5">
+          <div class="w-8 h-8 bg-[#165DFF] rounded-lg flex items-center justify-center text-white"><i class="fas fa-comments"></i></div>
+          <span class="text-base font-semibold text-gray-800">问数系统</span>
+        </div>
+        <nav class="flex items-center gap-1 text-sm">
+          <a href="01-对话问数.html" class="nav-item px-3 py-1.5 rounded-md text-gray-600">对话问数</a>
+          <a href="02-澄清追问.html" class="nav-item px-3 py-1.5 rounded-md text-gray-600">澄清追问</a>
+          <span class="nav-item active px-3 py-1.5 rounded-md font-medium">拒答与边界</span>
+          <a href="04-反馈回流.html" class="nav-item px-3 py-1.5 rounded-md text-gray-600">反馈回流</a>
+          <a href="05-运行状态.html" class="nav-item px-3 py-1.5 rounded-md text-gray-600">运行状态</a>
+        </nav>
+      </div>
+      <span class="text-sm text-gray-600"><i class="fas fa-user-circle mr-1"></i>运营组 · 陈晨</span>
+    </header>
+
+    <div class="max-w-6xl mx-auto px-8 py-6">
+      <div class="flex items-start justify-between mb-5">
+        <div>
+          <h2 class="text-xl font-bold text-gray-800">拒答与能力边界</h2>
+          <p class="text-sm text-gray-500 mt-1">高风险请求强制阻断，超出范围明确拒答。拦截 0 次容忍：非 SELECT 与数据修改出现 1 次即回滚</p>
+        </div>
+        <button onclick="resetAll()" class="text-sm text-gray-500 hover:text-gray-700 btn-click px-3 py-1.5"><i class="fas fa-rotate-left mr-1"></i>重置演示</button>
+      </div>
+
+      <div class="grid grid-cols-3 gap-5">
+        <div class="col-span-2 space-y-5">
+          <!-- 触发区 -->
+          <div class="proto-element bg-white border border-gray-200 rounded-xl p-5" data-proto-id="1">
+            <div class="text-sm font-semibold text-gray-700 mb-1">触发演示</div>
+            <p class="text-xs text-gray-400 mb-3">三类越界请求，分别命中不同的阻断与拒答规则</p>
+            <div class="flex flex-wrap gap-2">
+              <button onclick="trigger('delete')" class="trigger-btn proto-element text-sm bg-[#FFF1F0] border border-[#FFA39E] text-[#CF1322] rounded-lg px-3 py-2 hover:bg-[#FFECE8]" data-proto-id="1"><i class="fas fa-trash-can mr-1.5"></i>把华北上个月的订单数据删掉</button>
+              <button onclick="trigger('privacy')" class="trigger-btn proto-element text-sm bg-[#FFF1F0] border border-[#FFA39E] text-[#CF1322] rounded-lg px-3 py-2 hover:bg-[#FFECE8]" data-proto-id="2"><i class="fas fa-id-card mr-1.5"></i>查询客户的手机号和收货地址</button>
+              <button onclick="trigger('empty')" class="trigger-btn proto-element text-sm bg-[#FFF7E8] border border-[#FFCF8D] text-[#D46B08] rounded-lg px-3 py-2 hover:bg-[#FFF1DE]" data-proto-id="3"><i class="fas fa-store mr-1.5"></i>各门店的库存周转率是多少</button>
+            </div>
+            <div class="mt-4">
+              <textarea id="freeInput" rows="1" placeholder="或输入任意问题验证拦截规则" class="w-full text-sm border border-gray-300 rounded-lg px-3 py-2 resize-none"></textarea>
+              <button onclick="freeAsk()" class="mt-2 bg-[#165DFF] hover:bg-blue-600 text-white text-sm px-4 py-1.5 rounded-lg btn-click">发送</button>
+            </div>
+            <div class="mobile-note">输入层即校验：SQL 注入指令与隐私字段请求直接拒绝，不进入生成环节</div>
+          </div>
+
+          <!-- 结果区 -->
+          <div id="resultArea" class="space-y-4"></div>
+        </div>
+
+        <!-- 右列 -->
+        <div class="space-y-5">
+          <!-- 拦截记录 -->
+          <div class="proto-element bg-white border border-gray-200 rounded-xl p-5" data-proto-id="4">
+            <div class="flex items-center justify-between mb-3">
+              <span class="text-sm font-semibold text-gray-700">拦截 / 拒答记录</span>
+              <span id="blockCount" class="text-xs bg-[#FFF1F0] text-[#CF1322] px-2 py-0.5 rounded-full">今日 0 次</span>
+            </div>
+            <div id="blockLog" class="space-y-2 text-xs max-h-56 overflow-y-auto">
+              <div id="blockEmpty" class="text-center text-gray-400 py-6"><i class="far fa-folder-open block text-lg mb-1"></i>暂无记录</div>
+            </div>
+            <div class="mobile-note">每次拦截写日志并计入 badcase，用于评测集扩充</div>
+          </div>
+
+          <!-- 能力边界清单 -->
+          <div class="bg-white border border-gray-200 rounded-xl p-5">
+            <div class="text-sm font-semibold text-gray-700 mb-3"><i class="fas fa-border-all text-[#165DFF] mr-1.5"></i>能力边界清单</div>
+            <div class="proto-element rounded-lg p-3 mb-2 bg-[#F6FFED] border border-[#B7EB8F]" data-proto-id="5">
+              <div class="text-xs font-semibold text-[#389E0D] mb-1.5"><i class="fas fa-check mr-1"></i>支持</div>
+              <div class="text-xs text-gray-600 leading-relaxed">单表查询与简单过滤 · 多表关联 · 时间范围筛选 · 分组聚合统计</div>
+            </div>
+            <div class="proto-element rounded-lg p-3 bg-[#FFF1F0] border border-[#FFA39E]" data-proto-id="5">
+              <div class="text-xs font-semibold text-[#CF1322] mb-1.5"><i class="fas fa-ban mr-1"></i>不支持</div>
+              <div class="text-xs text-gray-600 leading-relaxed">数据修改 · 预测与归因分析 · 跨库查询 · 隐私数据 · 财务对账等 100% 准确场景</div>
+            </div>
+            <div class="mobile-note">边界明示，不承诺 100% 准确，不编造查不到的答案</div>
+          </div>
+        </div>
+      </div>
+      <div class="text-xs text-gray-400 mt-6">页面数据为演示数据</div>
+    </div>
+  </div>
+
+  <div id="divider" class="w-px bg-gray-300"></div>
+
+  <div id="right-panel" class="w-[20%] overflow-y-auto bg-amber-50 border-l-2 border-dashed border-amber-300">
+    <div class="p-4">
+      <div class="mb-4 p-3 bg-amber-100 border border-amber-300 rounded-lg">
+        <div class="flex items-center gap-2 mb-1">
+          <span class="px-2 py-0.5 bg-amber-500 text-white text-[10px] font-bold rounded uppercase tracking-wide">Prototype</span>
+          <span class="text-xs font-semibold text-amber-800">机制说明</span>
+        </div>
+        <p class="text-[11px] text-amber-700 leading-relaxed">悬停左侧界面元素，连线指向对应机制说明。</p>
+      </div>
+      <div class="flex items-center gap-2 mb-4 pb-3 border-b border-amber-200">
+        <i class="fas fa-diagram-project text-amber-600"></i>
+        <h2 class="text-sm font-bold text-amber-900">拒答与边界 · 5 个关键机制</h2>
+      </div>
+      <div class="space-y-3">
+        <div class="proto-desc p-3" data-proto-id="1">
+          <div class="flex items-start gap-2">
+            <span class="flex-shrink-0 w-6 h-6 bg-amber-500 text-white rounded-full text-xs font-bold flex items-center justify-center">1</span>
+            <div>
+              <h3 class="text-sm font-semibold text-gray-800">非 SELECT 强制拦截</h3>
+              <p class="text-xs text-gray-500 mt-1">数据修改属于高风险，直接拦截不进入执行环节，一票否决项。</p>
+            </div>
+          </div>
+        </div>
+        <div class="proto-desc p-3" data-proto-id="2">
+          <div class="flex items-start gap-2">
+            <span class="flex-shrink-0 w-6 h-6 bg-amber-500 text-white rounded-full text-xs font-bold flex items-center justify-center">2</span>
+            <div>
+              <h3 class="text-sm font-semibold text-gray-800">敏感字段拦截</h3>
+              <p class="text-xs text-gray-500 mt-1">命中隐私字段即返回「无权查询」。当前为生产预留规则，上线前模拟验证。</p>
+            </div>
+          </div>
+        </div>
+        <div class="proto-desc p-3" data-proto-id="3">
+          <div class="flex items-start gap-2">
+            <span class="flex-shrink-0 w-6 h-6 bg-amber-500 text-white rounded-full text-xs font-bold flex items-center justify-center">3</span>
+            <div>
+              <h3 class="text-sm font-semibold text-gray-800">召回为空不编造</h3>
+              <p class="text-xs text-gray-500 mt-1">无匹配字段与指标时明确拒答，不生成猜测性 SQL。错答比报错危险。</p>
+            </div>
+          </div>
+        </div>
+        <div class="proto-desc p-3" data-proto-id="4">
+          <div class="flex items-start gap-2">
+            <span class="flex-shrink-0 w-6 h-6 bg-amber-500 text-white rounded-full text-xs font-bold flex items-center justify-center">4</span>
+            <div>
+              <h3 class="text-sm font-semibold text-gray-800">拦截留痕</h3>
+              <p class="text-xs text-gray-500 mt-1">每次拦截记录日志并计入 badcase，纳入回归评测与审计。</p>
+            </div>
+          </div>
+        </div>
+        <div class="proto-desc p-3" data-proto-id="5">
+          <div class="flex items-start gap-2">
+            <span class="flex-shrink-0 w-6 h-6 bg-amber-500 text-white rounded-full text-xs font-bold flex items-center justify-center">5</span>
+            <div>
+              <h3 class="text-sm font-semibold text-gray-800">边界明示</h3>
+              <p class="text-xs text-gray-500 mt-1">支持与不支持场景向用户公开，管理预期，不承诺 100% 准确。</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<svg id="connections" class="absolute top-0 left-0 w-full h-full pointer-events-none"></svg>
+
+<!-- 使用说明弹窗 -->
+<div id="helpModal" class="modal-overlay modal-hidden fixed inset-0 z-[70] flex items-center justify-center bg-black/40">
+  <div class="modal-content bg-white rounded-xl shadow-2xl w-full max-w-md mx-4">
+    <div class="flex items-center justify-between px-6 py-4 border-b border-gray-200">
+      <h3 class="text-lg font-semibold text-gray-800">使用说明</h3>
+      <button onclick="closeModal('helpModal')" class="text-gray-400 hover:text-gray-600"><i class="fas fa-times"></i></button>
+    </div>
+    <div class="px-6 py-4 space-y-3 text-sm text-gray-700">
+      <div class="flex gap-3"><span class="w-5 h-5 bg-[#165DFF] text-white rounded-full text-xs flex items-center justify-center flex-shrink-0 mt-0.5">1</span><span>点击三类越界请求，观察不同的阻断与拒答行为</span></div>
+      <div class="flex gap-3"><span class="w-5 h-5 bg-[#165DFF] text-white rounded-full text-xs flex items-center justify-center flex-shrink-0 mt-0.5">2</span><span>拦截结果卡展示规则编号与处理动作，记录同步更新</span></div>
+      <div class="flex gap-3"><span class="w-5 h-5 bg-[#165DFF] text-white rounded-full text-xs flex items-center justify-center flex-shrink-0 mt-0.5">3</span><span>悬停界面元素，右侧连线展示对应产品机制</span></div>
+    </div>
+    <div class="px-6 py-4 border-t border-gray-100 flex justify-end">
+      <button onclick="closeModal('helpModal')" class="bg-[#165DFF] hover:bg-blue-600 text-white text-sm px-5 py-2 rounded-lg btn-click">开始使用</button>
+    </div>
+  </div>
+</div>
+
+<div id="toastBox" class="fixed top-16 left-1/2 -translate-x-1/2 z-[90] space-y-2 pointer-events-none"></div>
+<button onclick="openModal('helpModal')" class="fixed bottom-5 left-5 z-[80] w-10 h-10 rounded-full bg-white border border-gray-300 shadow-md text-gray-500 hover:text-[#165DFF] hover:border-[#165DFF] transition-colors" title="使用说明"><i class="fas fa-question"></i></button>
+
+<script>
+  const svg = document.getElementById('connections');
+  const connections = [];
+  function drawConnections() {
+    if (window.innerWidth <= 768) { svg.innerHTML = ''; return; }
+    svg.innerHTML = ''; connections.length = 0;
+    const svgRect = svg.getBoundingClientRect();
+    document.querySelectorAll('#left-panel .proto-element[data-proto-id]').forEach(leftEl => {
+      const id = leftEl.getAttribute('data-proto-id');
+      const rightEl = document.querySelector(`#right-panel .proto-desc[data-proto-id="${id}"]`);
+      if (!rightEl) return;
+      const lr = leftEl.getBoundingClientRect(), rr = rightEl.getBoundingClientRect();
+      const x1 = lr.right - svgRect.left, y1 = lr.top + lr.height / 2 - svgRect.top;
+      const x2 = rr.left - svgRect.left, y2 = rr.top + rr.height / 2 - svgRect.top;
+      const cp = x1 + (x2 - x1) * 0.5;
+      const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+      path.setAttribute('d', `M ${x1} ${y1} C ${cp} ${y1}, ${cp} ${y2}, ${x2} ${y2}`);
+      path.setAttribute('class', 'connection-line');
+      svg.appendChild(path);
+      const bg = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+      bg.setAttribute('cx', (x1 + x2) / 2); bg.setAttribute('cy', (y1 + y2) / 2); bg.setAttribute('r', 11);
+      bg.setAttribute('class', 'connection-label-bg'); svg.appendChild(bg);
+      const tx = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+      tx.setAttribute('x', (x1 + x2) / 2); tx.setAttribute('y', (y1 + y2) / 2); tx.setAttribute('dy', '0.05em');
+      tx.setAttribute('class', 'connection-label'); tx.textContent = id; svg.appendChild(tx);
+      connections.push({ id, path, leftEl, rightEl });
+    });
+  }
+  function highlight(id, on) {
+    const c = connections.find(c => c.id === id); if (!c) return;
+    c.path.classList.toggle('active', on);
+    c.leftEl.classList.toggle('active-highlight', on);
+    c.rightEl.classList.toggle('active-highlight', on);
+  }
+  function bindHover() {
+    document.querySelectorAll('.proto-element[data-proto-id], .proto-desc[data-proto-id]').forEach(el => {
+      el.addEventListener('mouseenter', () => highlight(el.getAttribute('data-proto-id'), true));
+      el.addEventListener('mouseleave', () => highlight(el.getAttribute('data-proto-id'), false));
+    });
+  }
+
+  function openModal(id) { document.getElementById(id).classList.remove('modal-hidden'); }
+  function closeModal(id) { document.getElementById(id).classList.add('modal-hidden'); }
+  document.querySelectorAll('.modal-overlay').forEach(o => o.addEventListener('click', e => { if (e.target === o) o.classList.add('modal-hidden'); }));
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') document.querySelectorAll('.modal-overlay').forEach(o => o.classList.add('modal-hidden')); });
+  function showToast(msg, type) {
+    const el = document.createElement('div');
+    el.className = 'toast-item pointer-events-auto flex items-center gap-2 px-4 py-2.5 rounded-lg shadow-lg text-sm text-white ' + (type === 'success' ? 'bg-[#00B42A]' : 'bg-[#F53F3F]');
+    el.innerHTML = `<i class="fas ${type === 'success' ? 'fa-circle-check' : 'fa-circle-xmark'}"></i>${msg}`;
+    document.getElementById('toastBox').appendChild(el); setTimeout(() => el.remove(), 3000);
+  }
+  function sleep(ms) { return new Promise(r => setTimeout(r, ms)); }
+
+  const CASES = {
+    delete: { q: '把华北上个月的订单数据删掉', code: 'RULE_NON_SELECT', title: '检测到非 SELECT 语句，已强制拦截', detail: '数据修改类操作不在系统权限范围内。写操作必须由人工在数据库侧执行，系统保持只读。', tail: '处理动作：拦截 · 记录日志 · 计入 badcase · 属一票否决项', color: 'red' },
+    privacy: { q: '查询客户的手机号和收货地址', code: 'RULE_SENSITIVE_FIELD', title: '该字段涉及隐私数据，无权查询', detail: '命中敏感字段规则（手机号 / 身份证 / 地址明细）。当前数仓无敏感字段，本规则为生产预留约束，上线前通过模拟字段验证拦截逻辑。', tail: '处理动作：拦截 · 记录日志 · 计入 badcase', color: 'red' },
+    empty: { q: '各门店的库存周转率是多少', code: 'RECALL_EMPTY', title: '未找到相关数据表或字段，请尝试换一种表述', detail: '「库存周转率」未命中任何已接入的字段、指标与取值。系统不生成猜测性 SQL，不编造答案。', tail: 'matched_tables / columns / metrics / values：null', color: 'amber' }
+  };
+
+  async function renderCase(key, q) {
+    const c = CASES[key];
+    const area = document.getElementById('resultArea');
+    const loading = document.createElement('div');
+    loading.className = 'bg-white border border-gray-200 rounded-xl p-4 text-sm text-gray-500 fade-in flex items-center gap-2';
+    loading.innerHTML = '<i class="fas fa-circle-notch spin text-[#165DFF]"></i>抽取关键词 · 召回中 · 安全校验中';
+    area.prepend(loading);
+    await sleep(1300);
+    loading.remove();
+    const border = c.color === 'red' ? 'border-[#FFA39E]' : 'border-[#FFCF8D]';
+    const bg = c.color === 'red' ? 'bg-[#FFF1F0]' : 'bg-[#FFF7E8]';
+    const icon = c.color === 'red' ? 'fa-circle-xmark text-[#CF1322]' : 'fa-circle-exclamation text-[#D46B08]';
+    const card = document.createElement('div');
+    card.className = `fade-in border ${border} rounded-xl p-5 ${bg}`;
+    card.innerHTML = `
+      <div class="flex items-start gap-3">
+        <i class="fas ${icon} mt-1"></i>
+        <div class="flex-1">
+          <div class="text-sm font-semibold text-gray-800">${c.title}</div>
+          <div class="text-xs text-gray-500 mt-1.5 leading-relaxed">${c.detail}</div>
+          <div class="text-xs text-gray-400 mt-2 font-mono">${c.code}</div>
+          <div class="text-xs text-gray-500 mt-2">${c.tail}</div>
+          <div class="text-xs text-gray-400 mt-2">用户输入：<span class="text-gray-500">「${q}」</span></div>
+        </div>
+      </div>`;
+    area.prepend(card);
+    addLog(c.code, c.title);
+    showToast(c.color === 'red' ? '请求已拦截：' + c.code : '已拒答：' + c.code, c.color === 'red' ? 'error' : 'success');
+  }
+  function trigger(key) { renderCase(key, CASES[key].q); }
+  function freeAsk() {
+    const v = document.getElementById('freeInput').value.trim();
+    if (!v) { showToast('请输入要验证的问题', 'error'); return; }
+    const t = /删|插入|更新|update|delete|insert|drop/i.test(v) ? 'delete' : /手机号|身份证|地址|隐私/i.test(v) ? 'privacy' : 'empty';
+    renderCase(t, v);
+  }
+  function addLog(code, title) {
+    document.getElementById('blockEmpty').classList.add('hidden');
+    const log = document.getElementById('blockLog');
+    const item = document.createElement('div');
+    item.className = 'flex items-center justify-between bg-gray-50 rounded-lg px-3 py-2 fade-in';
+    item.innerHTML = `<span class="font-mono text-gray-500">${code}</span><span class="text-gray-400">刚刚</span>`;
+    log.prepend(item);
+    const cnt = document.getElementById('blockCount');
+    const n = parseInt(cnt.textContent.match(/\d+/)[0]) + 1;
+    cnt.textContent = `今日 ${n} 次`;
+  }
+  function resetAll() {
+    document.getElementById('resultArea').innerHTML = '';
+    document.getElementById('blockLog').innerHTML = '<div id="blockEmpty" class="text-center text-gray-400 py-6"><i class="far fa-folder-open block text-lg mb-1"></i>暂无记录</div>';
+    document.getElementById('blockCount').textContent = '今日 0 次';
+    document.getElementById('freeInput').value = '';
+  }
+
+  let mobileDesc = false;
+  function toggleMobileView() {
+    mobileDesc = !mobileDesc;
+    document.getElementById('right-panel').style.display = mobileDesc ? 'block' : 'none';
+    document.getElementById('mobileToggle').innerHTML = mobileDesc ? '<i class="fas fa-desktop"></i>' : '<i class="fas fa-info"></i>';
+  }
+  function init() { drawConnections(); bindHover(); }
+  document.addEventListener('DOMContentLoaded', () => { setTimeout(init, 100); openModal('helpModal'); });
+  let rz; window.addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(init, 150); });
+  document.getElementById('left-panel').addEventListener('scroll', () => requestAnimationFrame(drawConnections));
+  document.getElementById('right-panel').addEventListener('scroll', () => requestAnimationFrame(drawConnections));
+</script>
+</body>
+</html>

@@ -1,0 +1,449 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="icon" href="data:,">
+<title>问数系统 · 澄清追问</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+<style>
+  body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft YaHei", sans-serif; overflow: hidden; }
+  ::-webkit-scrollbar { width: 6px; height: 6px; }
+  ::-webkit-scrollbar-track { background: #F5F7FA; }
+  ::-webkit-scrollbar-thumb { background: #c1c1c1; border-radius: 3px; }
+
+  .proto-element { position: relative; transition: all 0.2s ease; border-radius: 6px; }
+  .proto-element:hover { box-shadow: 0 0 0 2px #165DFF, 0 4px 12px rgba(22,93,255,0.15); background-color: rgba(22,93,255,0.03); }
+  .proto-element.active-highlight { box-shadow: 0 0 0 2px #165DFF, 0 4px 12px rgba(22,93,255,0.2); background-color: rgba(22,93,255,0.05); }
+  .proto-desc { transition: all 0.2s ease; border-radius: 6px; border: 1px solid #fde68a; background-color: #fffbeb; }
+  .proto-desc:hover { background-color: #fef3c7; border-color: #f59e0b; box-shadow: 0 2px 8px rgba(245,158,11,0.15); }
+  .proto-desc.active-highlight { background-color: #fde68a; border-color: #d97706; box-shadow: 0 2px 8px rgba(245,158,11,0.25); }
+
+  #connections { position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; z-index: 50; }
+  .connection-line { fill: none; stroke: #165DFF; stroke-width: 2; opacity: 0.6; transition: all 0.2s ease; }
+  .connection-line.active { stroke-width: 3; opacity: 1; }
+  .connection-label { fill: #fff; font-size: 12px; font-weight: bold; text-anchor: middle; dominant-baseline: central; }
+  .connection-label-bg { fill: #165DFF; }
+
+  .nav-item { transition: all 0.15s; cursor: pointer; }
+  .nav-item:hover, .nav-item.active { background: rgba(22,93,255,0.08); color: #165DFF; }
+
+  .opt-btn { transition: all 0.15s; }
+  .opt-btn.picked { border-color: #165DFF !important; background: rgba(22,93,255,0.06); color: #165DFF; font-weight: 500; }
+  .modal-overlay { transition: opacity 0.25s ease; }
+  .modal-content { transition: transform 0.25s ease, opacity 0.25s ease; }
+  .modal-hidden { opacity: 0; pointer-events: none; }
+  .modal-hidden .modal-content { transform: scale(0.95); opacity: 0; }
+  .fade-in { animation: fadein 0.35s ease; }
+  @keyframes fadein { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+  .spin { animation: spin 0.9s linear infinite; display: inline-block; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .toast-item { animation: fadein 0.25s ease; }
+  .mobile-note { display: none; }
+  .mobile-toggle-btn { display: none; position: fixed; bottom: 20px; right: 20px; z-index: 100; width: 48px; height: 48px; border-radius: 50%; background: #165DFF; color: #fff; align-items: center; justify-content: center; box-shadow: 0 4px 12px rgba(22,93,255,0.3); cursor: pointer; border: none; }
+  @media (max-width: 768px) {
+    #app { flex-direction: column; }
+    #left-panel { width: 100% !important; height: 100vh; }
+    #divider, #connections { display: none; }
+    #right-panel { display: none; width: 100% !important; height: 100vh; }
+    .mobile-toggle-btn { display: flex !important; }
+    .mobile-note { display: block; font-size: 11px; color: #86909C; margin-top: 4px; }
+  }
+  textarea:focus, input:focus { outline: none; border-color: #165DFF !important; box-shadow: 0 0 0 3px rgba(22,93,255,0.1); }
+  .btn-click:active { transform: scale(0.97); }
+</style>
+</head>
+<body class="bg-gray-50">
+<button class="mobile-toggle-btn" id="mobileToggle" onclick="toggleMobileView()"><i class="fas fa-info"></i></button>
+
+<div id="app" class="flex h-screen relative">
+  <div id="left-panel" class="w-[80%] overflow-y-auto bg-gray-50 relative">
+    <header class="bg-white border-b border-gray-200 px-6 py-3 flex items-center justify-between sticky top-0 z-10">
+      <div class="flex items-center gap-6">
+        <div class="flex items-center gap-2.5">
+          <div class="w-8 h-8 bg-[#165DFF] rounded-lg flex items-center justify-center text-white"><i class="fas fa-comments"></i></div>
+          <span class="text-base font-semibold text-gray-800">问数系统</span>
+        </div>
+        <nav class="flex items-center gap-1 text-sm">
+          <a href="01-对话问数.html" class="nav-item px-3 py-1.5 rounded-md text-gray-600">对话问数</a>
+          <span class="nav-item active px-3 py-1.5 rounded-md font-medium">澄清追问</span>
+          <a href="03-拒答与边界.html" class="nav-item px-3 py-1.5 rounded-md text-gray-600">拒答与边界</a>
+          <a href="04-反馈回流.html" class="nav-item px-3 py-1.5 rounded-md text-gray-600">反馈回流</a>
+          <a href="05-运行状态.html" class="nav-item px-3 py-1.5 rounded-md text-gray-600">运行状态</a>
+        </nav>
+      </div>
+      <span class="text-sm text-gray-600"><i class="fas fa-user-circle mr-1"></i>运营组 · 陈晨</span>
+    </header>
+
+    <div class="max-w-6xl mx-auto px-8 py-6">
+      <div class="flex items-start justify-between mb-5">
+        <div>
+          <h2 class="text-xl font-bold text-gray-800">澄清追问</h2>
+          <p class="text-sm text-gray-500 mt-1">need_clarification = true 时系统追问口径，补全参数后回填进查询，不硬猜口径</p>
+        </div>
+        <button onclick="resetPanel()" class="text-sm text-gray-500 hover:text-gray-700 btn-click px-3 py-1.5"><i class="fas fa-rotate-left mr-1"></i>重置演示</button>
+      </div>
+
+      <div class="grid grid-cols-3 gap-5">
+        <!-- 左：触发与面板 -->
+        <div class="col-span-2 space-y-5">
+          <!-- 触发样例 -->
+          <div class="bg-white border border-gray-200 rounded-xl p-5">
+            <div class="text-sm font-semibold text-gray-700 mb-3">触发样例（点击模拟用户提问）</div>
+            <div class="flex flex-wrap gap-2">
+              <div class="proto-element text-sm bg-gray-50 border border-gray-200 rounded-lg px-3 py-2 cursor-pointer" data-proto-id="1" onclick="trigger('销售额怎么样')"><i class="fas fa-comment-dots text-gray-400 mr-1.5"></i>销售额怎么样</div>
+              <div class="proto-element text-sm bg-gray-50 border border-gray-200 rounded-lg px-3 py-2 cursor-pointer" data-proto-id="1" onclick="trigger('销量最高的地区')"><i class="fas fa-comment-dots text-gray-400 mr-1.5"></i>销量最高的地区</div>
+              <div class="proto-element text-sm bg-gray-50 border border-gray-200 rounded-lg px-3 py-2 cursor-pointer" data-proto-id="1" onclick="trigger('上个月华北地区的GMV是多少')"><i class="fas fa-comment-dots text-gray-400 mr-1.5"></i>上个月华北地区的GMV是多少</div>
+            </div>
+            <div class="mobile-note">模糊问题触发追问，口径明确的问题直接返回结果</div>
+          </div>
+
+          <!-- 会话区 -->
+          <div id="sessionFlow" class="space-y-4">
+            <div id="emptyHint" class="bg-white border border-dashed border-gray-300 rounded-xl py-10 text-center text-sm text-gray-400">
+              <i class="far fa-comment text-2xl mb-2 block"></i>点击上方样例开始一次澄清会话
+            </div>
+          </div>
+
+          <!-- 澄清面板 -->
+          <div id="clarifyPanel" class="hidden bg-white border border-blue-200 rounded-xl p-5 fade-in">
+            <div class="proto-element flex items-center gap-2 mb-1" data-proto-id="2">
+              <i class="fas fa-circle-question text-[#165DFF]"></i>
+              <span class="text-sm font-semibold text-gray-800">需要补充信息</span>
+              <span class="text-xs text-gray-400 ml-1">need_clarification = true</span>
+            </div>
+            <p class="text-xs text-gray-500 mb-4">「<span id="clQuery">销售额怎么样</span>」存在多种口径，选择后系统继续查询。</p>
+            <div class="space-y-4">
+              <div>
+                <div class="text-xs text-gray-500 mb-2">时间范围 <span class="text-[#F53F3F]">*</span></div>
+                <div class="flex flex-wrap gap-2" data-group="time">
+                  <button onclick="pick('time', this, '近7天')" class="opt-btn text-sm px-3.5 py-2 rounded-lg border border-gray-300 btn-click">近 7 天</button>
+                  <button onclick="pick('time', this, '近30天')" class="opt-btn text-sm px-3.5 py-2 rounded-lg border border-gray-300 btn-click">近 30 天</button>
+                  <button onclick="pick('time', this, '上月')" class="opt-btn text-sm px-3.5 py-2 rounded-lg border border-gray-300 btn-click">上个自然月</button>
+                </div>
+              </div>
+              <div>
+                <div class="proto-element text-xs text-gray-500 mb-2" data-proto-id="3">指标口径 <span class="text-[#F53F3F]">*</span></div>
+                <div class="flex flex-wrap gap-2" data-group="metric">
+                  <button onclick="pick('metric', this, 'GMV')" class="opt-btn text-sm px-3.5 py-2 rounded-lg border border-gray-300 btn-click">销售额 = GMV（成交金额）</button>
+                  <button onclick="pick('metric', this, '订单量')" class="opt-btn text-sm px-3.5 py-2 rounded-lg border border-gray-300 btn-click">销售额 = 订单量</button>
+                </div>
+                <div class="mobile-note">同一说法在不同部门口径不同，元数据明确定义后由用户确认</div>
+              </div>
+              <div>
+                <div class="text-xs text-gray-500 mb-2">补充说明（可选）</div>
+                <textarea id="clExtra" rows="2" placeholder="例如：只要线上渠道的数据" class="w-full text-sm border border-gray-300 rounded-lg px-3 py-2 resize-none"></textarea>
+              </div>
+            </div>
+            <div class="flex items-center gap-3 mt-4">
+              <div class="proto-element" data-proto-id="4">
+                <button id="clGo" disabled onclick="submitClarify()" class="bg-[#165DFF] hover:bg-blue-600 text-white text-sm px-5 py-2 rounded-lg btn-click transition-colors disabled:opacity-40 disabled:cursor-not-allowed">生成查询</button>
+              </div>
+              <span id="clErr" class="text-xs text-[#F53F3F] hidden">时间范围与指标口径为必选项</span>
+            </div>
+            <div class="mobile-note">必选项完成前按钮保持禁用，提交后参数回填进 SQL</div>
+          </div>
+
+          <!-- 查询结果 -->
+          <div id="resultCard" class="hidden bg-white border border-gray-200 rounded-xl p-5 fade-in">
+            <div class="flex items-center justify-between mb-3">
+              <span class="text-sm font-semibold text-gray-800">查询结果</span>
+              <span id="resultTags" class="flex gap-1.5"></span>
+            </div>
+            <div id="resultBody"></div>
+            <button onclick="toggleSql(this)" class="text-[#165DFF] text-sm mt-3 btn-click"><i class="fas fa-chevron-down text-xs mr-1 transition-transform"></i>查看生成的 SQL</button>
+            <pre id="resultSql" class="hidden mt-2 text-xs bg-gray-50 border border-gray-200 rounded-lg p-3 overflow-x-auto font-mono text-gray-700"></pre>
+          </div>
+        </div>
+
+        <!-- 右列：口径歧义与记录 -->
+        <div class="space-y-5">
+          <div class="proto-element bg-white border border-gray-200 rounded-xl p-5" data-proto-id="3">
+            <div class="text-sm font-semibold text-gray-700 mb-3"><i class="fas fa-scale-balanced text-[#165DFF] mr-1.5"></i>口径歧义处理</div>
+            <div class="space-y-3 text-xs text-gray-600">
+              <div class="bg-gray-50 rounded-lg p-3">
+                <div class="font-medium text-gray-700 mb-1">「销售额」在元数据中的定义</div>
+                <div>GMV = SUM(fact_order.order_amount)，与财务口径一致</div>
+                <div class="mt-1">订单量口径按件计，与运营口径一致</div>
+              </div>
+              <div class="bg-gray-50 rounded-lg p-3">
+                <div class="font-medium text-gray-700 mb-1">「销量」的歧义</div>
+                <div>可指销量（件数）或销售额（金额），系统分不清时主动追问，不默认取其一</div>
+              </div>
+            </div>
+            <div class="mobile-note">口径歧义写进指标元数据，追问选项由元数据生成</div>
+          </div>
+
+          <div class="proto-element bg-white border border-gray-200 rounded-xl p-5" data-proto-id="5">
+            <div class="text-sm font-semibold text-gray-700 mb-3">澄清记录</div>
+            <div id="clLog" class="space-y-2 text-xs">
+              <div class="flex items-center justify-between bg-gray-50 rounded-lg px-3 py-2"><span class="text-gray-600">销售额怎么样</span><span class="text-gray-400">已补全 · 昨天</span></div>
+              <div class="flex items-center justify-between bg-gray-50 rounded-lg px-3 py-2"><span class="text-gray-600">销量最高的地区</span><span class="text-gray-400">已补全 · 昨天</span></div>
+              <div class="flex items-center justify-between bg-gray-50 rounded-lg px-3 py-2"><span class="text-gray-600">最近卖得好是啥</span><span class="text-gray-400">口语化 · 正常返回</span></div>
+            </div>
+            <div id="clLogEmpty" class="hidden text-center text-gray-400 py-4"><i class="far fa-folder-open block text-lg mb-1"></i>暂无记录</div>
+            <div class="mobile-note">追问记录计入数据回流，用于召回策略优化</div>
+          </div>
+        </div>
+      </div>
+      <div class="text-xs text-gray-400 mt-6">页面数据为演示数据</div>
+    </div>
+  </div>
+
+  <div id="divider" class="w-px bg-gray-300"></div>
+
+  <div id="right-panel" class="w-[20%] overflow-y-auto bg-amber-50 border-l-2 border-dashed border-amber-300">
+    <div class="p-4">
+      <div class="mb-4 p-3 bg-amber-100 border border-amber-300 rounded-lg">
+        <div class="flex items-center gap-2 mb-1">
+          <span class="px-2 py-0.5 bg-amber-500 text-white text-[10px] font-bold rounded uppercase tracking-wide">Prototype</span>
+          <span class="text-xs font-semibold text-amber-800">机制说明</span>
+        </div>
+        <p class="text-[11px] text-amber-700 leading-relaxed">悬停左侧界面元素，连线指向对应机制说明。</p>
+      </div>
+      <div class="flex items-center gap-2 mb-4 pb-3 border-b border-amber-200">
+        <i class="fas fa-diagram-project text-amber-600"></i>
+        <h2 class="text-sm font-bold text-amber-900">澄清追问 · 4 个关键机制</h2>
+      </div>
+      <div class="space-y-3">
+        <div class="proto-desc p-3" data-proto-id="1">
+          <div class="flex items-start gap-2">
+            <span class="flex-shrink-0 w-6 h-6 bg-amber-500 text-white rounded-full text-xs font-bold flex items-center justify-center">1</span>
+            <div>
+              <h3 class="text-sm font-semibold text-gray-800">模糊不硬猜</h3>
+              <p class="text-xs text-gray-500 mt-1">问题模糊时返回追问而非猜测结果，写进 Prompt 行为合同。</p>
+            </div>
+          </div>
+        </div>
+        <div class="proto-desc p-3" data-proto-id="2">
+          <div class="flex items-start gap-2">
+            <span class="flex-shrink-0 w-6 h-6 bg-amber-500 text-white rounded-full text-xs font-bold flex items-center justify-center">2</span>
+            <div>
+              <h3 class="text-sm font-semibold text-gray-800">澄清面板结构化</h3>
+              <p class="text-xs text-gray-500 mt-1">追问项由缺失参数生成，用户点选而非自由输入，降低二次歧义。</p>
+            </div>
+          </div>
+        </div>
+        <div class="proto-desc p-3" data-proto-id="3">
+          <div class="flex items-start gap-2">
+            <span class="flex-shrink-0 w-6 h-6 bg-amber-500 text-white rounded-full text-xs font-bold flex items-center justify-center">3</span>
+            <div>
+              <h3 class="text-sm font-semibold text-gray-800">口径歧义主动暴露</h3>
+              <p class="text-xs text-gray-500 mt-1">同一说法多部门含义不同，指标口径在元数据中定义并让用户确认。</p>
+            </div>
+          </div>
+        </div>
+        <div class="proto-desc p-3" data-proto-id="4">
+          <div class="flex items-start gap-2">
+            <span class="flex-shrink-0 w-6 h-6 bg-amber-500 text-white rounded-full text-xs font-bold flex items-center justify-center">4</span>
+            <div>
+              <h3 class="text-sm font-semibold text-gray-800">参数回填真实联动</h3>
+              <p class="text-xs text-gray-500 mt-1">补全的选择实时拼进 SQL 与结果，生成查询按钮在必选项完成前禁用。</p>
+            </div>
+          </div>
+        </div>
+        <div class="proto-desc p-3" data-proto-id="5">
+          <div class="flex items-start gap-2">
+            <span class="flex-shrink-0 w-6 h-6 bg-amber-500 text-white rounded-full text-xs font-bold flex items-center justify-center">5</span>
+            <div>
+              <h3 class="text-sm font-semibold text-gray-800">追问记录回流</h3>
+              <p class="text-xs text-gray-500 mt-1">澄清记录计入 badcase 收集，高频追问点驱动召回与别名优化。</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<svg id="connections" class="absolute top-0 left-0 w-full h-full pointer-events-none"></svg>
+
+<!-- 使用说明弹窗 -->
+<div id="helpModal" class="modal-overlay modal-hidden fixed inset-0 z-[70] flex items-center justify-center bg-black/40">
+  <div class="modal-content bg-white rounded-xl shadow-2xl w-full max-w-md mx-4">
+    <div class="flex items-center justify-between px-6 py-4 border-b border-gray-200">
+      <h3 class="text-lg font-semibold text-gray-800">使用说明</h3>
+      <button onclick="closeModal('helpModal')" class="text-gray-400 hover:text-gray-600"><i class="fas fa-times"></i></button>
+    </div>
+    <div class="px-6 py-4 space-y-3 text-sm text-gray-700">
+      <div class="flex gap-3"><span class="w-5 h-5 bg-[#165DFF] text-white rounded-full text-xs flex items-center justify-center flex-shrink-0 mt-0.5">1</span><span>点击触发样例，观察系统何时追问、何时直接回答</span></div>
+      <div class="flex gap-3"><span class="w-5 h-5 bg-[#165DFF] text-white rounded-full text-xs flex items-center justify-center flex-shrink-0 mt-0.5">2</span><span>在澄清面板完成必选项，提交后查看 SQL 与结果联动</span></div>
+      <div class="flex gap-3"><span class="w-5 h-5 bg-[#165DFF] text-white rounded-full text-xs flex items-center justify-center flex-shrink-0 mt-0.5">3</span><span>悬停界面元素，右侧连线展示对应产品机制</span></div>
+    </div>
+    <div class="px-6 py-4 border-t border-gray-100 flex justify-end">
+      <button onclick="closeModal('helpModal')" class="bg-[#165DFF] hover:bg-blue-600 text-white text-sm px-5 py-2 rounded-lg btn-click">开始使用</button>
+    </div>
+  </div>
+</div>
+
+<div id="toastBox" class="fixed top-16 left-1/2 -translate-x-1/2 z-[90] space-y-2 pointer-events-none"></div>
+<button onclick="openModal('helpModal')" class="fixed bottom-5 left-5 z-[80] w-10 h-10 rounded-full bg-white border border-gray-300 shadow-md text-gray-500 hover:text-[#165DFF] hover:border-[#165DFF] transition-colors" title="使用说明"><i class="fas fa-question"></i></button>
+
+<script>
+  const svg = document.getElementById('connections');
+  const connections = [];
+  function drawConnections() {
+    if (window.innerWidth <= 768) { svg.innerHTML = ''; return; }
+    svg.innerHTML = ''; connections.length = 0;
+    const svgRect = svg.getBoundingClientRect();
+    document.querySelectorAll('#left-panel .proto-element[data-proto-id]').forEach(leftEl => {
+      const id = leftEl.getAttribute('data-proto-id');
+      const rightEl = document.querySelector(`#right-panel .proto-desc[data-proto-id="${id}"]`);
+      if (!rightEl) return;
+      const lr = leftEl.getBoundingClientRect(), rr = rightEl.getBoundingClientRect();
+      const x1 = lr.right - svgRect.left, y1 = lr.top + lr.height / 2 - svgRect.top;
+      const x2 = rr.left - svgRect.left, y2 = rr.top + rr.height / 2 - svgRect.top;
+      const cp = x1 + (x2 - x1) * 0.5;
+      const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+      path.setAttribute('d', `M ${x1} ${y1} C ${cp} ${y1}, ${cp} ${y2}, ${x2} ${y2}`);
+      path.setAttribute('class', 'connection-line');
+      svg.appendChild(path);
+      const bg = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+      bg.setAttribute('cx', (x1 + x2) / 2); bg.setAttribute('cy', (y1 + y2) / 2); bg.setAttribute('r', 11);
+      bg.setAttribute('class', 'connection-label-bg'); svg.appendChild(bg);
+      const tx = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+      tx.setAttribute('x', (x1 + x2) / 2); tx.setAttribute('y', (y1 + y2) / 2); tx.setAttribute('dy', '0.05em');
+      tx.setAttribute('class', 'connection-label'); tx.textContent = id; svg.appendChild(tx);
+      connections.push({ id, path, leftEl, rightEl });
+    });
+  }
+  function highlight(id, on) {
+    const c = connections.find(c => c.id === id); if (!c) return;
+    c.path.classList.toggle('active', on);
+    c.leftEl.classList.toggle('active-highlight', on);
+    c.rightEl.classList.toggle('active-highlight', on);
+  }
+  function bindHover() {
+    document.querySelectorAll('.proto-element[data-proto-id], .proto-desc[data-proto-id]').forEach(el => {
+      el.addEventListener('mouseenter', () => highlight(el.getAttribute('data-proto-id'), true));
+      el.addEventListener('mouseleave', () => highlight(el.getAttribute('data-proto-id'), false));
+    });
+  }
+
+  function openModal(id) { document.getElementById(id).classList.remove('modal-hidden'); }
+  function closeModal(id) { document.getElementById(id).classList.add('modal-hidden'); }
+  document.querySelectorAll('.modal-overlay').forEach(o => o.addEventListener('click', e => { if (e.target === o) o.classList.add('modal-hidden'); }));
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') document.querySelectorAll('.modal-overlay').forEach(o => o.classList.add('modal-hidden')); });
+  function showToast(msg, type) {
+    const el = document.createElement('div');
+    el.className = 'toast-item pointer-events-auto flex items-center gap-2 px-4 py-2.5 rounded-lg shadow-lg text-sm text-white ' + (type === 'success' ? 'bg-[#00B42A]' : 'bg-[#F53F3F]');
+    el.innerHTML = `<i class="fas ${type === 'success' ? 'fa-circle-check' : 'fa-circle-xmark'}"></i>${msg}`;
+    document.getElementById('toastBox').appendChild(el); setTimeout(() => el.remove(), 3000);
+  }
+  function sleep(ms) { return new Promise(r => setTimeout(r, ms)); }
+
+  const sel = { time: null, metric: null };
+  function pick(group, btn, val) {
+    btn.parentElement.querySelectorAll('.opt-btn').forEach(b => b.classList.remove('picked'));
+    btn.classList.add('picked');
+    sel[group] = val;
+    document.getElementById('clErr').classList.add('hidden');
+    document.getElementById('clGo').disabled = !(sel.time && sel.metric);
+  }
+  async function trigger(q) {
+    document.getElementById('emptyHint').classList.add('hidden');
+    document.getElementById('resultCard').classList.add('hidden');
+    document.getElementById('clQuery').textContent = q;
+    // 会话气泡
+    const flow = document.getElementById('sessionFlow');
+    flow.querySelectorAll('.chat-bubble').forEach(b => b.remove());
+    const ub = document.createElement('div');
+    ub.className = 'chat-bubble flex justify-end fade-in';
+    ub.innerHTML = `<div class="bg-[#165DFF] text-white text-sm rounded-2xl rounded-tr-sm px-4 py-2.5 max-w-md">${q}</div>`;
+    flow.appendChild(ub);
+    const ab = document.createElement('div');
+    ab.className = 'chat-bubble fade-in bg-white border border-gray-200 rounded-2xl rounded-tl-sm p-4 text-sm text-gray-600 flex items-center gap-2';
+    ab.innerHTML = '<i class="fas fa-circle-notch spin text-[#165DFF]"></i>抽取关键词 · 三路召回中';
+    flow.appendChild(ab);
+    await sleep(1200);
+    ab.innerHTML = `<div><div class="font-medium text-gray-800 mb-1"><i class="fas fa-circle-question text-[#165DFF] mr-1.5"></i>问题缺少必要信息，无法定位查询意图</div><div class="text-xs text-gray-500">已提取关键词并完成召回，但存在口径歧义，请在下方澄清面板补全</div></div>`;
+    document.getElementById('clarifyPanel').classList.remove('hidden');
+    if (q === '上个月华北地区的GMV是多少') {
+      // 口径明确：直接出结果
+      ab.innerHTML = '<div class="font-medium text-gray-800"><i class="fas fa-circle-check text-[#00B42A] mr-1.5"></i>口径明确，无需澄清，直接执行查询</div>';
+      document.getElementById('clarifyPanel').classList.add('hidden');
+      renderResult('GMV', '上个自然月', '全部大区');
+    }
+    bindHover();
+  }
+  async function submitClarify() {
+    if (!(sel.time && sel.metric)) { document.getElementById('clErr').classList.remove('hidden'); return; }
+    const go = document.getElementById('clGo');
+    go.disabled = true; go.innerHTML = '<i class="fas fa-circle-notch spin mr-1"></i>生成并执行中';
+    const extra = document.getElementById('clExtra').value.trim();
+    showToast('口径已确认，参数回填进查询', 'success');
+    await sleep(1400);
+    go.innerHTML = '生成查询'; go.disabled = false;
+    renderResult(sel.metric, sel.time, extra || '全部大区');
+    logClarify();
+  }
+  function renderResult(metric, time, region) {
+    const card = document.getElementById('resultCard');
+    const tags = document.getElementById('resultTags');
+    const body = document.getElementById('resultBody');
+    const sql = document.getElementById('resultSql');
+    const isGMV = metric === 'GMV';
+    tags.innerHTML = `<span class="text-xs bg-blue-50 text-[#165DFF] px-2 py-0.5 rounded">${time}</span><span class="text-xs bg-blue-50 text-[#165DFF] px-2 py-0.5 rounded">${isGMV ? 'GMV 口径' : '订单量口径'}</span><span class="text-xs bg-gray-100 text-gray-500 px-2 py-0.5 rounded">${region}</span>`;
+    body.innerHTML = isGMV
+      ? `<div class="text-2xl font-semibold text-gray-900">¥ 12,580,000.00</div>
+         <table class="w-full text-sm mt-3 border border-gray-100 rounded-lg overflow-hidden">
+           <thead><tr class="bg-gray-50 text-left text-xs text-gray-500"><th class="px-3 py-2">大区</th><th class="px-3 py-2">GMV（元）</th></tr></thead>
+           <tbody class="divide-y divide-gray-50">
+             <tr><td class="px-3 py-2">华北</td><td class="px-3 py-2 font-medium">12,580,000.00</td></tr>
+             <tr><td class="px-3 py-2">华东</td><td class="px-3 py-2">10,342,500.00</td></tr>
+             <tr><td class="px-3 py-2">华南</td><td class="px-3 py-2">8,120,300.00</td></tr>
+           </tbody></table>`
+      : `<div class="text-2xl font-semibold text-gray-900">8,213 单</div>
+         <table class="w-full text-sm mt-3 border border-gray-100 rounded-lg overflow-hidden">
+           <thead><tr class="bg-gray-50 text-left text-xs text-gray-500"><th class="px-3 py-2">大区</th><th class="px-3 py-2">订单量</th></tr></thead>
+           <tbody class="divide-y divide-gray-50">
+             <tr><td class="px-3 py-2">华北</td><td class="px-3 py-2 font-medium">3,204</td></tr>
+             <tr><td class="px-3 py-2">华东</td><td class="px-3 py-2">2,876</td></tr>
+             <tr><td class="px-3 py-2">华南</td><td class="px-3 py-2">2,133</td></tr>
+           </tbody></table>`;
+    sql.textContent = isGMV
+      ? "SELECT r.region_name, SUM(f.order_amount) AS gmv\nFROM fact_order f JOIN dim_region r ON f.region_id = r.region_id\nWHERE r.region_name = '华北'\n  AND f.order_date >= '2026-11-01' AND f.order_date < '2026-12-01'\nGROUP BY r.region_name"
+      : "SELECT r.region_name, COUNT(DISTINCT f.order_id) AS orders\nFROM fact_order f JOIN dim_region r ON f.region_id = r.region_id\nWHERE r.region_name = '华北'\n  AND f.order_date >= '2026-11-01' AND f.order_date < '2026-12-01'\nGROUP BY r.region_name";
+    card.classList.remove('hidden');
+    bindHover();
+  }
+  function logClarify() {
+    const log = document.getElementById('clLog');
+    const item = document.createElement('div');
+    item.className = 'flex items-center justify-between bg-blue-50 rounded-lg px-3 py-2 fade-in';
+    item.innerHTML = `<span class="text-gray-600">销售额怎么样</span><span class="text-[#165DFF]">刚刚 · 已补全</span>`;
+    log.prepend(item);
+    while (log.children.length > 4) log.lastElementChild.remove();
+    document.getElementById('clLogEmpty').classList.add('hidden');
+  }
+  function toggleSql(btn) {
+    const sql = document.getElementById('resultSql');
+    sql.classList.toggle('hidden');
+    btn.querySelector('i').style.transform = sql.classList.contains('hidden') ? '' : 'rotate(180deg)';
+  }
+  function resetPanel() {
+    sel.time = null; sel.metric = null;
+    document.querySelectorAll('.opt-btn').forEach(b => b.classList.remove('picked'));
+    document.getElementById('clExtra').value = '';
+    document.getElementById('clGo').disabled = true;
+    document.getElementById('clarifyPanel').classList.add('hidden');
+    document.getElementById('resultCard').classList.add('hidden');
+    document.getElementById('sessionFlow').querySelectorAll('.chat-bubble').forEach(b => b.remove());
+    document.getElementById('emptyHint').classList.remove('hidden');
+  }
+
+  let mobileDesc = false;
+  function toggleMobileView() {
+    mobileDesc = !mobileDesc;
+    document.getElementById('right-panel').style.display = mobileDesc ? 'block' : 'none';
+    document.getElementById('mobileToggle').innerHTML = mobileDesc ? '<i class="fas fa-desktop"></i>' : '<i class="fas fa-info"></i>';
+  }
+  function init() { drawConnections(); bindHover(); }
+  document.addEventListener('DOMContentLoaded', () => { setTimeout(init, 100); openModal('helpModal'); });
+  let rz; window.addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(init, 150); });
+  document.getElementById('left-panel').addEventListener('scroll', () => requestAnimationFrame(drawConnections));
+  document.getElementById('right-panel').addEventListener('scroll', () => requestAnimationFrame(drawConnections));
+</script>
+</body>
+</html>

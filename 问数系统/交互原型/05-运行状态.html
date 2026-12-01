@@ -1,0 +1,406 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="icon" href="data:,">
+<title>问数系统 · 运行状态</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+<style>
+  body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft YaHei", sans-serif; overflow: hidden; }
+  ::-webkit-scrollbar { width: 6px; height: 6px; }
+  ::-webkit-scrollbar-track { background: #F5F7FA; }
+  ::-webkit-scrollbar-thumb { background: #c1c1c1; border-radius: 3px; }
+
+  .proto-element { position: relative; transition: all 0.2s ease; border-radius: 6px; }
+  .proto-element:hover { box-shadow: 0 0 0 2px #165DFF, 0 4px 12px rgba(22,93,255,0.15); background-color: rgba(22,93,255,0.03); }
+  .proto-element.active-highlight { box-shadow: 0 0 0 2px #165DFF, 0 4px 12px rgba(22,93,255,0.2); background-color: rgba(22,93,255,0.05); }
+  .proto-desc { transition: all 0.2s ease; border-radius: 6px; border: 1px solid #fde68a; background-color: #fffbeb; }
+  .proto-desc:hover { background-color: #fef3c7; border-color: #f59e0b; box-shadow: 0 2px 8px rgba(245,158,11,0.15); }
+  .proto-desc.active-highlight { background-color: #fde68a; border-color: #d97706; box-shadow: 0 2px 8px rgba(245,158,11,0.25); }
+
+  #connections { position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; z-index: 50; }
+  .connection-line { fill: none; stroke: #165DFF; stroke-width: 2; opacity: 0.6; transition: all 0.2s ease; }
+  .connection-line.active { stroke-width: 3; opacity: 1; }
+  .connection-label { fill: #fff; font-size: 12px; font-weight: bold; text-anchor: middle; dominant-baseline: central; }
+  .connection-label-bg { fill: #165DFF; }
+
+  .nav-item { transition: all 0.15s; cursor: pointer; }
+  .nav-item:hover, .nav-item.active { background: rgba(22,93,255,0.08); color: #165DFF; }
+  .modal-overlay { transition: opacity 0.25s ease; }
+  .modal-content { transition: transform 0.25s ease, opacity 0.25s ease; }
+  .modal-hidden { opacity: 0; pointer-events: none; }
+  .modal-hidden .modal-content { transform: scale(0.95); opacity: 0; }
+  .fade-in { animation: fadein 0.35s ease; }
+  @keyframes fadein { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+  .spin { animation: spin 0.9s linear infinite; display: inline-block; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .pulse-dot { animation: pulse 1.6s ease infinite; }
+  @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: 0.35; } }
+  .toast-item { animation: fadein 0.25s ease; }
+  .mobile-note { display: none; }
+  .mobile-toggle-btn { display: none; position: fixed; bottom: 20px; right: 20px; z-index: 100; width: 48px; height: 48px; border-radius: 50%; background: #165DFF; color: #fff; align-items: center; justify-content: center; box-shadow: 0 4px 12px rgba(22,93,255,0.3); cursor: pointer; border: none; }
+  @media (max-width: 768px) {
+    #app { flex-direction: column; }
+    #left-panel { width: 100% !important; height: 100vh; }
+    #divider, #connections { display: none; }
+    #right-panel { display: none; width: 100% !important; height: 100vh; }
+    .mobile-toggle-btn { display: flex !important; }
+    .mobile-note { display: block; font-size: 11px; color: #86909C; margin-top: 4px; }
+  }
+  .btn-click:active { transform: scale(0.97); }
+  .bar-anim { transition: width 0.6s ease; }
+</style>
+</head>
+<body class="bg-gray-50">
+<button class="mobile-toggle-btn" id="mobileToggle" onclick="toggleMobileView()"><i class="fas fa-info"></i></button>
+
+<div id="app" class="flex h-screen relative">
+  <div id="left-panel" class="w-[80%] overflow-y-auto bg-gray-50 relative">
+    <header class="bg-white border-b border-gray-200 px-6 py-3 flex items-center justify-between sticky top-0 z-10">
+      <div class="flex items-center gap-6">
+        <div class="flex items-center gap-2.5">
+          <div class="w-8 h-8 bg-[#165DFF] rounded-lg flex items-center justify-center text-white"><i class="fas fa-comments"></i></div>
+          <span class="text-base font-semibold text-gray-800">问数系统</span>
+        </div>
+        <nav class="flex items-center gap-1 text-sm">
+          <a href="01-对话问数.html" class="nav-item px-3 py-1.5 rounded-md text-gray-600">对话问数</a>
+          <a href="02-澄清追问.html" class="nav-item px-3 py-1.5 rounded-md text-gray-600">澄清追问</a>
+          <a href="03-拒答与边界.html" class="nav-item px-3 py-1.5 rounded-md text-gray-600">拒答与边界</a>
+          <a href="04-反馈回流.html" class="nav-item px-3 py-1.5 rounded-md text-gray-600">反馈回流</a>
+          <span class="nav-item active px-3 py-1.5 rounded-md font-medium">运行状态</span>
+        </nav>
+      </div>
+      <span class="text-sm text-gray-600"><i class="fas fa-user-circle mr-1"></i>运营组 · 陈晨</span>
+    </header>
+
+    <!-- 降级横幅 -->
+    <div id="degradeBanner" class="hidden bg-[#FFF7E8] border-b border-[#FFCF8D] px-8 py-2.5 text-sm text-[#D46B08] fade-in">
+      <i class="fas fa-triangle-exclamation mr-2"></i>当前为简易模式：LLM 服务不可用，已降级为规则匹配，召回与生成能力受限
+    </div>
+
+    <div class="max-w-6xl mx-auto px-8 py-6">
+      <div class="flex items-start justify-between mb-5">
+        <div>
+          <h2 class="text-xl font-bold text-gray-800">运行状态与成本</h2>
+          <p class="text-sm text-gray-500 mt-1">服务降级有出口、成本有告警、耗时超线有处置——异常不静默</p>
+        </div>
+        <button onclick="resetAll()" class="text-sm text-gray-500 hover:text-gray-700 btn-click px-3 py-1.5"><i class="fas fa-rotate-left mr-1"></i>重置演示</button>
+      </div>
+
+      <div class="grid grid-cols-5 gap-5">
+        <!-- 左列 -->
+        <div class="col-span-3 space-y-5">
+          <!-- 服务状态 -->
+          <div class="proto-element bg-white border border-gray-200 rounded-xl p-5" data-proto-id="1">
+            <div class="flex items-center justify-between mb-4">
+              <span class="text-sm font-semibold text-gray-800">基础服务状态</span>
+              <button id="llmToggle" onclick="toggleLLM()" class="text-xs bg-[#FFF1F0] text-[#CF1322] border border-[#FFA39E] px-3 py-1.5 rounded-md btn-click hover:bg-[#FFECE8]">模拟 LLM 服务中断</button>
+            </div>
+            <div class="grid grid-cols-2 gap-3 text-xs" id="svcGrid">
+              <div class="flex items-center justify-between bg-gray-50 rounded-lg px-3 py-2.5">
+                <span class="text-gray-600"><i class="fas fa-database text-gray-400 mr-2"></i>MySQL（meta + dw）</span>
+                <span class="svc-ok flex items-center gap-1.5 text-[#00B42A]"><span class="w-1.5 h-1.5 rounded-full bg-[#00B42A] pulse-dot"></span>运行中</span>
+              </div>
+              <div class="flex items-center justify-between bg-gray-50 rounded-lg px-3 py-2.5">
+                <span class="text-gray-600"><i class="fas fa-vector-square text-gray-400 mr-2"></i>Qdrant 向量检索</span>
+                <span class="svc-ok flex items-center gap-1.5 text-[#00B42A]"><span class="w-1.5 h-1.5 rounded-full bg-[#00B42A] pulse-dot"></span>运行中</span>
+              </div>
+              <div class="flex items-center justify-between bg-gray-50 rounded-lg px-3 py-2.5">
+                <span class="text-gray-600"><i class="fas fa-magnifying-glass text-gray-400 mr-2"></i>Elasticsearch（IK）</span>
+                <span class="svc-ok flex items-center gap-1.5 text-[#00B42A]"><span class="w-1.5 h-1.5 rounded-full bg-[#00B42A] pulse-dot"></span>运行中</span>
+              </div>
+              <div class="flex items-center justify-between bg-gray-50 rounded-lg px-3 py-2.5">
+                <span class="text-gray-600"><i class="fas fa-microchip text-gray-400 mr-2"></i>TEI Embedding</span>
+                <span class="svc-ok flex items-center gap-1.5 text-[#00B42A]"><span class="w-1.5 h-1.5 rounded-full bg-[#00B42A] pulse-dot"></span>运行中</span>
+              </div>
+              <div class="col-span-2 flex items-center justify-between bg-blue-50 border border-blue-100 rounded-lg px-3 py-2.5">
+                <span class="text-gray-700 font-medium"><i class="fas fa-brain text-[#165DFF] mr-2"></i>LLM 服务（MiMo · temperature=0）</span>
+                <span id="llmStatus" class="flex items-center gap-1.5 text-[#00B42A]"><span class="w-1.5 h-1.5 rounded-full bg-[#00B42A] pulse-dot"></span>运行中</span>
+              </div>
+            </div>
+            <div class="mobile-note mt-2">LLM 中断超 30 分钟切换降级模式，恢复后自动切回</div>
+          </div>
+
+          <!-- 耗时 -->
+          <div class="proto-element bg-white border border-gray-200 rounded-xl p-5" data-proto-id="3">
+            <div class="text-sm font-semibold text-gray-800 mb-4">查询耗时（328 条流水实测）</div>
+            <div class="flex items-end gap-6">
+              <div>
+                <div class="text-xs text-gray-400 mb-1">P50</div>
+                <div class="text-xl font-semibold text-gray-800">3.4s</div>
+              </div>
+              <div>
+                <div class="text-xs text-gray-400 mb-1">P95</div>
+                <div class="text-xl font-semibold text-[#D46B08]">8.70s <span class="text-xs font-normal text-gray-400">/ 目标 ≤8s</span></div>
+              </div>
+              <span class="text-xs bg-[#FFF7E8] text-[#D46B08] border border-[#FFCF8D] px-2 py-1 rounded-md mb-0.5">超线 · 处置中</span>
+            </div>
+            <div class="mt-4 space-y-1.5 text-xs text-gray-500">
+              <div class="flex items-center gap-2"><i class="fas fa-angle-right text-gray-300"></i>处置：补并发连接 + 热点查询结果缓存，而不是把指标线改成 9s</div>
+              <div class="flex items-center gap-2"><i class="fas fa-angle-right text-gray-300"></i>单次查询总预算 60s，超时强制终止，返回【查询超时】</div>
+            </div>
+            <div class="mobile-note mt-2">超线不改指标，改实现——指标线说得出依据</div>
+          </div>
+
+          <!-- 超时演示 -->
+          <div class="proto-element bg-white border border-gray-200 rounded-xl p-5" data-proto-id="4">
+            <div class="text-sm font-semibold text-gray-800 mb-1">超时强制终止演示</div>
+            <p class="text-xs text-gray-400 mb-3">模拟执行超阈值的查询，观察强制终止行为</p>
+            <button id="timeoutBtn" onclick="runTimeout()" class="bg-[#165DFF] hover:bg-blue-600 text-white text-sm px-4 py-2 rounded-lg btn-click">执行长查询</button>
+            <div id="timeoutResult" class="mt-3"></div>
+            <div class="mobile-note mt-2">超时终止保护数据库，不无限等待</div>
+          </div>
+        </div>
+
+        <!-- 右列：成本 -->
+        <div class="col-span-2 space-y-5">
+          <div class="proto-element bg-white border border-gray-200 rounded-xl p-5" data-proto-id="2">
+            <div class="text-sm font-semibold text-gray-800 mb-4">今日成本</div>
+            <div class="grid grid-cols-3 gap-3 text-center">
+              <div class="bg-gray-50 rounded-lg py-3">
+                <div class="text-lg font-semibold text-gray-800" id="callCount">324</div>
+                <div class="text-xs text-gray-400 mt-0.5">调用次数</div>
+              </div>
+              <div class="bg-gray-50 rounded-lg py-3">
+                <div class="text-lg font-semibold text-gray-800" id="costToday">¥ 1.56</div>
+                <div class="text-xs text-gray-400 mt-0.5">LLM 成本</div>
+              </div>
+              <div class="bg-gray-50 rounded-lg py-3">
+                <div class="text-lg font-semibold text-gray-800">¥ 0.0024</div>
+                <div class="text-xs text-gray-400 mt-0.5">单次均值</div>
+              </div>
+            </div>
+            <button onclick="injectTraffic()" class="mt-4 w-full text-xs border border-dashed border-gray-300 text-gray-500 hover:text-[#165DFF] hover:border-[#165DFF] py-2 rounded-lg btn-click transition-colors">模拟异常流量注入（+200 次）</button>
+            <div class="mobile-note mt-2">成本按 token 实测口径统计：输入 ¥1/百万，输出 ¥4/百万</div>
+          </div>
+
+          <div class="proto-element bg-white border border-gray-200 rounded-xl p-5" data-proto-id="2">
+            <div class="text-sm font-semibold text-gray-800 mb-3">告警规则与记录</div>
+            <div class="space-y-2 text-xs">
+              <div class="flex items-center justify-between bg-gray-50 rounded-lg px-3 py-2">
+                <span class="text-gray-600">日调用 > 500 次</span><span class="text-gray-400">排查异常流量</span>
+              </div>
+              <div class="flex items-center justify-between bg-gray-50 rounded-lg px-3 py-2">
+                <span class="text-gray-600">日成本 > ¥5</span><span class="text-gray-400">检查高频无效查询</span>
+              </div>
+            </div>
+            <div id="alertLog" class="mt-3 space-y-2 text-xs">
+              <div class="text-center text-gray-400 py-3" id="alertEmpty">暂无告警</div>
+            </div>
+            <div class="mobile-note mt-2">告警写记录，处置动作同步留痕</div>
+          </div>
+        </div>
+      </div>
+      <div class="text-xs text-gray-400 mt-6">页面数据为演示数据</div>
+    </div>
+  </div>
+
+  <div id="divider" class="w-px bg-gray-300"></div>
+
+  <div id="right-panel" class="w-[20%] overflow-y-auto bg-amber-50 border-l-2 border-dashed border-amber-300">
+    <div class="p-4">
+      <div class="mb-4 p-3 bg-amber-100 border border-amber-300 rounded-lg">
+        <div class="flex items-center gap-2 mb-1">
+          <span class="px-2 py-0.5 bg-amber-500 text-white text-[10px] font-bold rounded uppercase tracking-wide">Prototype</span>
+          <span class="text-xs font-semibold text-amber-800">机制说明</span>
+        </div>
+        <p class="text-[11px] text-amber-700 leading-relaxed">悬停左侧界面元素，连线指向对应机制说明。</p>
+      </div>
+      <div class="flex items-center gap-2 mb-4 pb-3 border-b border-amber-200">
+        <i class="fas fa-diagram-project text-amber-600"></i>
+        <h2 class="text-sm font-bold text-amber-900">运行状态 · 4 个关键机制</h2>
+      </div>
+      <div class="space-y-3">
+        <div class="proto-desc p-3" data-proto-id="1">
+          <div class="flex items-start gap-2">
+            <span class="flex-shrink-0 w-6 h-6 bg-amber-500 text-white rounded-full text-xs font-bold flex items-center justify-center">1</span>
+            <div>
+              <h3 class="text-sm font-semibold text-gray-800">失败出口：降级</h3>
+              <p class="text-xs text-gray-500 mt-1">LLM 不可用降级为规则匹配并明示「简易模式」，不静默失败。</p>
+            </div>
+          </div>
+        </div>
+        <div class="proto-desc p-3" data-proto-id="2">
+          <div class="flex items-start gap-2">
+            <span class="flex-shrink-0 w-6 h-6 bg-amber-500 text-white rounded-full text-xs font-bold flex items-center justify-center">2</span>
+            <div>
+              <h3 class="text-sm font-semibold text-gray-800">成本告警</h3>
+              <p class="text-xs text-gray-500 mt-1">日调用 500 次 / 日成本 ¥5 双阈值，触发即留痕并排查异常流量。</p>
+            </div>
+          </div>
+        </div>
+        <div class="proto-desc p-3" data-proto-id="3">
+          <div class="flex items-start gap-2">
+            <span class="flex-shrink-0 w-6 h-6 bg-amber-500 text-white rounded-full text-xs font-bold flex items-center justify-center">3</span>
+            <div>
+              <h3 class="text-sm font-semibold text-gray-800">超线改实现</h3>
+              <p class="text-xs text-gray-500 mt-1">P95 实测 8.70s 超 8s 目标线，处置为并发与缓存，不放宽指标。</p>
+            </div>
+          </div>
+        </div>
+        <div class="proto-desc p-3" data-proto-id="4">
+          <div class="flex items-start gap-2">
+            <span class="flex-shrink-0 w-6 h-6 bg-amber-500 text-white rounded-full text-xs font-bold flex items-center justify-center">4</span>
+            <div>
+              <h3 class="text-sm font-semibold text-gray-800">强制终止</h3>
+              <p class="text-xs text-gray-500 mt-1">单次查询 60s 预算上限，超时强制终止，避免拖垮数据库。</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<svg id="connections" class="absolute top-0 left-0 w-full h-full pointer-events-none"></svg>
+
+<!-- 使用说明弹窗 -->
+<div id="helpModal" class="modal-overlay modal-hidden fixed inset-0 z-[70] flex items-center justify-center bg-black/40">
+  <div class="modal-content bg-white rounded-xl shadow-2xl w-full max-w-md mx-4">
+    <div class="flex items-center justify-between px-6 py-4 border-b border-gray-200">
+      <h3 class="text-lg font-semibold text-gray-800">使用说明</h3>
+      <button onclick="closeModal('helpModal')" class="text-gray-400 hover:text-gray-600"><i class="fas fa-times"></i></button>
+    </div>
+    <div class="px-6 py-4 space-y-3 text-sm text-gray-700">
+      <div class="flex gap-3"><span class="w-5 h-5 bg-[#165DFF] text-white rounded-full text-xs flex items-center justify-center flex-shrink-0 mt-0.5">1</span><span>点击「模拟 LLM 服务中断」，观察降级横幅与状态联动</span></div>
+      <div class="flex gap-3"><span class="w-5 h-5 bg-[#165DFF] text-white rounded-full text-xs flex items-center justify-center flex-shrink-0 mt-0.5">2</span><span>注入异常流量触发成本告警，执行长查询观察超时终止</span></div>
+      <div class="flex gap-3"><span class="w-5 h-5 bg-[#165DFF] text-white rounded-full text-xs flex items-center justify-center flex-shrink-0 mt-0.5">3</span><span>悬停界面元素，右侧连线展示对应产品机制</span></div>
+    </div>
+    <div class="px-6 py-4 border-t border-gray-100 flex justify-end">
+      <button onclick="closeModal('helpModal')" class="bg-[#165DFF] hover:bg-blue-600 text-white text-sm px-5 py-2 rounded-lg btn-click">开始使用</button>
+    </div>
+  </div>
+</div>
+
+<div id="toastBox" class="fixed top-16 left-1/2 -translate-x-1/2 z-[90] space-y-2 pointer-events-none"></div>
+<button onclick="openModal('helpModal')" class="fixed bottom-5 left-5 z-[80] w-10 h-10 rounded-full bg-white border border-gray-300 shadow-md text-gray-500 hover:text-[#165DFF] hover:border-[#165DFF] transition-colors" title="使用说明"><i class="fas fa-question"></i></button>
+
+<script>
+  const svg = document.getElementById('connections');
+  const connections = [];
+  function drawConnections() {
+    if (window.innerWidth <= 768) { svg.innerHTML = ''; return; }
+    svg.innerHTML = ''; connections.length = 0;
+    const svgRect = svg.getBoundingClientRect();
+    document.querySelectorAll('#left-panel .proto-element[data-proto-id]').forEach(leftEl => {
+      const id = leftEl.getAttribute('data-proto-id');
+      const rightEl = document.querySelector(`#right-panel .proto-desc[data-proto-id="${id}"]`);
+      if (!rightEl) return;
+      const lr = leftEl.getBoundingClientRect(), rr = rightEl.getBoundingClientRect();
+      const x1 = lr.right - svgRect.left, y1 = lr.top + lr.height / 2 - svgRect.top;
+      const x2 = rr.left - svgRect.left, y2 = rr.top + rr.height / 2 - svgRect.top;
+      const cp = x1 + (x2 - x1) * 0.5;
+      const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+      path.setAttribute('d', `M ${x1} ${y1} C ${cp} ${y1}, ${cp} ${y2}, ${x2} ${y2}`);
+      path.setAttribute('class', 'connection-line');
+      svg.appendChild(path);
+      const bg = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+      bg.setAttribute('cx', (x1 + x2) / 2); bg.setAttribute('cy', (y1 + y2) / 2); bg.setAttribute('r', 11);
+      bg.setAttribute('class', 'connection-label-bg'); svg.appendChild(bg);
+      const tx = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+      tx.setAttribute('x', (x1 + x2) / 2); tx.setAttribute('y', (y1 + y2) / 2); tx.setAttribute('dy', '0.05em');
+      tx.setAttribute('class', 'connection-label'); tx.textContent = id; svg.appendChild(tx);
+      connections.push({ id, path, leftEl, rightEl });
+    });
+  }
+  function highlight(id, on) {
+    const c = connections.find(c => c.id === id); if (!c) return;
+    c.path.classList.toggle('active', on);
+    c.leftEl.classList.toggle('active-highlight', on);
+    c.rightEl.classList.toggle('active-highlight', on);
+  }
+  function bindHover() {
+    document.querySelectorAll('.proto-element[data-proto-id], .proto-desc[data-proto-id]').forEach(el => {
+      el.addEventListener('mouseenter', () => highlight(el.getAttribute('data-proto-id'), true));
+      el.addEventListener('mouseleave', () => highlight(el.getAttribute('data-proto-id'), false));
+    });
+  }
+
+  function openModal(id) { document.getElementById(id).classList.remove('modal-hidden'); }
+  function closeModal(id) { document.getElementById(id).classList.add('modal-hidden'); }
+  document.querySelectorAll('.modal-overlay').forEach(o => o.addEventListener('click', e => { if (e.target === o) o.classList.add('modal-hidden'); }));
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') document.querySelectorAll('.modal-overlay').forEach(o => o.classList.add('modal-hidden')); });
+  function showToast(msg, type) {
+    const el = document.createElement('div');
+    el.className = 'toast-item pointer-events-auto flex items-center gap-2 px-4 py-2.5 rounded-lg shadow-lg text-sm text-white ' + (type === 'success' ? 'bg-[#00B42A]' : 'bg-[#F53F3F]');
+    el.innerHTML = `<i class="fas ${type === 'success' ? 'fa-circle-check' : 'fa-circle-xmark'}"></i>${msg}`;
+    document.getElementById('toastBox').appendChild(el); setTimeout(() => el.remove(), 3000);
+  }
+  function sleep(ms) { return new Promise(r => setTimeout(r, ms)); }
+
+  let degraded = false;
+  function toggleLLM() {
+    degraded = !degraded;
+    const banner = document.getElementById('degradeBanner');
+    const status = document.getElementById('llmStatus');
+    const btn = document.getElementById('llmToggle');
+    if (degraded) {
+      banner.classList.remove('hidden');
+      status.className = 'flex items-center gap-1.5 text-[#F53F3F]';
+      status.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-[#F53F3F] pulse-dot"></span>不可用 · 已降级';
+      btn.textContent = '恢复 LLM 服务';
+      showToast('已降级为规则匹配模式，页面提示「简易模式」', 'error');
+      addAlert('LLM 服务中断 → 切换降级模式');
+    } else {
+      banner.classList.add('hidden');
+      status.className = 'flex items-center gap-1.5 text-[#00B42A]';
+      status.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-[#00B42A] pulse-dot"></span>运行中';
+      btn.textContent = '模拟 LLM 服务中断';
+      showToast('LLM 服务已恢复，退出简易模式', 'success');
+    }
+  }
+  function injectTraffic() {
+    const calls = document.getElementById('callCount');
+    const n = parseInt(calls.textContent) + 200;
+    calls.textContent = n;
+    document.getElementById('costToday').textContent = '¥ ' + (n * 0.0024).toFixed(2);
+    showToast('已注入 200 次异常流量', 'success');
+    if (n > 500) addAlert(`日调用 ${n} 次超阈值 500 → 排查异常流量`);
+    if (n * 0.0024 > 5) addAlert(`日成本 ¥${(n * 0.0024).toFixed(2)} 超阈值 ¥5 → 检查高频无效查询`);
+  }
+  function addAlert(text) {
+    document.getElementById('alertEmpty')?.classList.add('hidden');
+    const log = document.getElementById('alertLog');
+    const item = document.createElement('div');
+    item.className = 'flex items-start gap-2 bg-[#FFF7E8] border border-[#FFCF8D] rounded-lg px-3 py-2 fade-in text-[#D46B08]';
+    item.innerHTML = `<i class="fas fa-bell mt-0.5 text-[10px]"></i><span>${text}</span><span class="ml-auto text-gray-400 flex-shrink-0">刚刚</span>`;
+    log.prepend(item);
+  }
+  async function runTimeout() {
+    const btn = document.getElementById('timeoutBtn');
+    const slot = document.getElementById('timeoutResult');
+    btn.disabled = true; btn.innerHTML = '<i class="fas fa-circle-notch spin mr-1"></i>执行中';
+    slot.innerHTML = '<div class="text-xs text-gray-400 flex items-center gap-2"><i class="fas fa-circle-notch spin text-[#165DFF]"></i>SQL 执行中 · 预算 60s · 可随时强制终止</div>';
+    await sleep(2200);
+    btn.disabled = false; btn.textContent = '执行长查询';
+    slot.innerHTML = `<div class="bg-[#FFF1F0] border border-[#FFA39E] rounded-lg p-3 text-xs text-gray-600 fade-in">
+      <div class="font-medium text-[#CF1322] mb-1"><i class="fas fa-circle-stop mr-1.5"></i>查询超时，已强制终止</div>
+      <div>执行超出预设阈值，为避免拖垮数据库终止执行。请调整查询信息范围或问题。</div>
+      <div class="text-gray-400 mt-1.5 font-mono">execution_status: timeout · 强制终止</div>
+    </div>`;
+    showToast('查询超时，已强制终止执行', 'error');
+  }
+  function resetAll() {
+    if (degraded) toggleLLM();
+    document.getElementById('callCount').textContent = '324';
+    document.getElementById('costToday').textContent = '¥ 1.56';
+    document.getElementById('alertLog').innerHTML = '<div class="text-center text-gray-400 py-3" id="alertEmpty">暂无告警</div>';
+    document.getElementById('timeoutResult').innerHTML = '';
+  }
+
+  let mobileDesc = false;
+  function toggleMobileView() {
+    mobileDesc = !mobileDesc;
+    document.getElementById('right-panel').style.display = mobileDesc ? 'block' : 'none';
+    document.getElementById('mobileToggle').innerHTML = mobileDesc ? '<i class="fas fa-desktop"></i>' : '<i class="fas fa-info"></i>';
+  }
+  function init() { drawConnections(); bindHover(); }
+  document.addEventListener('DOMContentLoaded', () => { setTimeout(init, 100); openModal('helpModal'); });
+  let rz; window.addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(init, 150); });
+  document.getElementById('left-panel').addEventListener('scroll', () => requestAnimationFrame(drawConnections));
+  document.getElementById('right-panel').addEventListener('scroll', () => requestAnimationFrame(drawConnections));
+</script>
+</body>
+</html>
