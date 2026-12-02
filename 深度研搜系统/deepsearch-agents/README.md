@@ -27,7 +27,6 @@ SQLite 本地启动、真实服务配置、调额、对账、清理和停止服�
 ## 文档
 
 - [产品需求文档](../深度研搜系统-PRD.md)
-- [面试讲述指南](../深度研搜-面试讲述指南-修订版.md)
 - [方案与实施取舍](docs/saas-plan.md)
 - [验证记录](docs/saas-validation.md)
 - [历史记录](docs/history/README-原版本.md)

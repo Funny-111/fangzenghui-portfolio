@@ -62,12 +62,11 @@ React + FastAPI + 独立 worker + PostgreSQL；数据库承载业务资源、简
 | 材料 | 说明 |
 |---|---|
 | [PRD v0.2](深度研搜系统-PRD.md) | 当前 SaaS 范围、对象、权限、任务、用量与验收要求 |
-| [面试讲述指南](深度研搜-面试讲述指南-修订版.md) | 场景、产品取舍、个人贡献和当前实现边界 |
 | [实施方案](deepsearch-agents/docs/saas-plan.md) | 技术与产品取舍 |
 | [运行手册](deepsearch-agents/docs/saas-runbook.md) | 本地启动、配置、调额、对账与清理 |
 | [验证记录](deepsearch-agents/docs/saas-validation.md) | 脚本、结果、截图及未验证项 |
 | [示例报告 PDF](deepsearch-agents/docs/examples/saas-report-example.pdf) | 合成来源的功能产物，不用于真实决策 |
-| [历史文档](deepsearch-agents/docs/history/) | 原 PRD、旧 PDF、旧面试指南和工程来源 |
+| [历史文档](deepsearch-agents/docs/history/) | 原 PRD、旧 PDF 和工程来源 |
 | [原交互原型](交互原型/) | 旧范围的设计原型，不代表当前 SaaS 已实现能力 |
 | [原示例产出](示例产出/) | 原版本产物，不能作为 SaaS 质量或性能结果 |
 

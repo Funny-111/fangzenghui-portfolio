@@ -32,7 +32,7 @@
 - 能力沉淀：100 条三层评测集、13 个阶段的可复用 Prompt 模板库、三库元数据规范。
 - 后续扩展：换模型后单次查询成本压至 ¥0.0024，三层回归零回归。
 
-**交付物**：PRD（PDF）、Prompt 模板库、演示视频口播台本、面试讲述指南、`shopkeeper-agent/` 源码。
+**交付物**：PRD（PDF）、Prompt 模板库、演示视频口播台本、`shopkeeper-agent/` 源码。
 
 ---
 
@@ -47,7 +47,7 @@
 
 **验证**：27 项服务与适配检查、4 项数据库隔离检查、浏览器完整流程及容器重启演练通过。当前使用合成示例网页资料；真实模型、扫描服务和研究质量仍待验收，没有企业生产运行与收益证据。
 
-**交付物**：[项目介绍](深度研搜系统/README.md)、[PRD v0.2](深度研搜系统/深度研搜系统-PRD.md)、[面试指南](深度研搜系统/深度研搜-面试讲述指南-修订版.md)、[源码](深度研搜系统/deepsearch-agents/)、[验证记录与截图](深度研搜系统/deepsearch-agents/docs/saas-validation.md)。原版本的一主三从架构、旧 PRD/PDF 与原型明确保留为历史材料。
+**交付物**：[项目介绍](深度研搜系统/README.md)、[PRD v0.2](深度研搜系统/深度研搜系统-PRD.md)、[源码](深度研搜系统/deepsearch-agents/)、[验证记录与截图](深度研搜系统/deepsearch-agents/docs/saas-validation.md)。原版本的一主三从架构、旧 PRD/PDF 与原型明确保留为历史材料。
 
 ---
 
@@ -79,7 +79,7 @@
 
 **验证**：65 条自动化测试、前端构建、三角色浏览器流程通过；实际重启后找回原采购单，模拟端最终只有一张单。40 条固定合成回归的自动规则检查通过，其中 12 条与开发样本重复；交付核对标签 6/8 与参考一致。文本复核由 AI 辅助完成，无独立人工评审或角色用户对照，不能据此报告泛化准确率或业务提效。未完成企业试点或生产验收。
 
-**材料**：[项目与运行说明](procurement-assistant/README.md)、[PRD](procurement-assistant/docs/PRD.md)、[项目讲述与演示](procurement-assistant/docs/INTERVIEW_GUIDE.md)、[评测说明](procurement-assistant/evaluation/README.md)、[验证汇总](procurement-assistant/verification.json)。
+**材料**：[项目与运行说明](procurement-assistant/README.md)、[PRD](procurement-assistant/docs/PRD.md)、[评测说明](procurement-assistant/evaluation/README.md)、[验证汇总](procurement-assistant/verification.json)。
 
 ---
 
@@ -112,7 +112,7 @@
 /
 ├── README.md
 ├── 问数系统/            # PRD（飞书导出版 PDF）、原型截图、dify 知识库、shopkeeper-agent/ 源码
-├── 深度研搜系统/        # SaaS PRD/面试指南、源码、验证截图与历史材料
+├── 深度研搜系统/        # SaaS PRD、源码、验证截图与历史材料
 ├── HR智能助手平台/       # PRD（飞书导出版 PDF）、ats-assistant/ 源码、173 条测试、设计决策记录
 └── procurement-assistant/ # 采购申请与执行助手：Markdown 文档、源码、样本与验证记录
 ```
