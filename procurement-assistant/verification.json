@@ -96,8 +96,5 @@
       "ACCEPT-40"
     ]
   },
-  "interview_guide": {
-    "markdown": "docs/INTERVIEW_GUIDE.md"
-  },
   "case_delivery": "Teaching MVP and development verification completed; enterprise trial and production acceptance not completed"
 }
