@@ -76,7 +76,7 @@ def create_app(settings=None):
         yield
         db.engine.dispose()
 
-    app = FastAPI(title="深度研搜 · 团队研究工作台", lifespan=lifespan)
+    app = FastAPI(title="多源研究工作台", lifespan=lifespan)
     app.state.db, app.state.settings = db, settings
 
     @app.exception_handler(RequestValidationError)

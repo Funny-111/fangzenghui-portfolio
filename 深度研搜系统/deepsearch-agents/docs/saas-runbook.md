@@ -1,4 +1,4 @@
-# 团队研究 SaaS MVP · 运行与演练
+# 多源研究工作台 SaaS MVP · 运行与演练
 
 2026-12-02。范围见 [已确认方案](saas-plan.md)，证据见 [验证记录](saas-validation.md)。个人实战 MVP，没有真实企业生产运行证据。
 

@@ -137,8 +137,8 @@ export default function TeamApp() {
 
   if (booting) return <div className="team-loading"><Spin size="large" /></div>;
   if (!profile) return <div className="team-auth">
-    <section className="team-intro"><div className="team-logo">研<span>深度研搜 / TEAM</span></div><div><span className="team-eyebrow">从研究问题，到有据可查的初稿</span><h1>让团队的下一次判断，<br />从共同的证据开始。</h1><p>公开资料与团队知识，在一个研究工作台汇合。<br />保留出处，披露缺口，复核后再分享。</p></div><p className="team-footnote">公开资料与团队知识，汇成可复核的研究初稿</p></section>
-    <section className="team-auth-form"><Tag color="blue">团队研究工作台</Tag><h2>{authMode === "register" ? "创建你的团队空间" : authMode === "join" ? "接受邀请，加入团队" : "欢迎回来"}</h2><p>任务默认私有，由你决定何时分享。</p>
+    <section className="team-intro"><div className="team-logo">研<span>多源研究工作台</span></div><div><span className="team-eyebrow">从研究问题，到有据可查的初稿</span><h1>让团队的下一次判断，<br />从共同的证据开始。</h1><p>公开资料与团队知识，在一个研究工作台汇合。<br />保留出处，披露缺口，复核后再分享。</p></div><p className="team-footnote">公开资料与团队知识，汇成可复核的研究初稿</p></section>
+    <section className="team-auth-form"><Tag color="blue">多源研究工作台</Tag><h2>{authMode === "register" ? "创建你的团队空间" : authMode === "join" ? "接受邀请，加入团队" : "欢迎回来"}</h2><p>任务默认私有，由你决定何时分享。</p>
       {error && <Alert type="error" message={error} showIcon closable onClose={() => setError("")} />}
       {inviteToken && <Alert type="info" message="你有一份团队邀请。新账号可凭邀请加入；已有账号请先登录。" />}
       <Form form={form} layout="vertical" onFinish={authenticate} key={authMode}>
@@ -157,7 +157,7 @@ export default function TeamApp() {
   const titles = { research: "每一次研究，都从一个好问题开始。", library: "让复核过的研究，成为团队的积累。", documents: "让研究结合团队自己的背景。", settings: "清楚地管理成员、资料边界与用量。" };
 
   return <ConfigProvider theme={{ token: { colorPrimary: "#256957", borderRadius: 8, fontFamily: "Inter, 'PingFang SC', 'Microsoft YaHei', sans-serif" } }}><div className="team-shell">
-    <aside className="team-sidebar"><div className="team-logo">研<span>深度研搜<small>团队研究工作台</small></span></div>
+    <aside className="team-sidebar"><div className="team-logo">研<span>多源研究<small>团队协作空间</small></span></div>
       <Select disabled={busy} aria-label="切换团队空间" value={spaceId || undefined} onChange={value => { setBusy(false); setSpaceId(value); setError(""); }} options={profile.spaces.map(t => ({ value: t.id, label: t.name }))} />
       <nav>{nav.map(item => <button key={item.key} className={page === item.key ? "active" : ""} onClick={() => setPage(item.key)}>{item.icon}{item.text}{item.key === "library" && <span>{teamReports.length}</span>}</button>)}</nav>
       <div className="team-quota"><span>空间可用积分</span><strong>{usage?.available ?? "—"}<small> / 研究积分</small></strong><p>预占 {usage?.reserved ?? 0}</p><Button block onClick={() => setPage("settings")}>查看用量</Button></div>
@@ -183,7 +183,7 @@ export default function TeamApp() {
           <div className="team-card"><h2>资料处理策略</h2><p>允许后，研究问题和选中的团队文档片段可发送至运营者配置的模型服务。公开搜索只接收单独确认的公开主题。</p><Checkbox disabled={!admin || busy} checked={space?.model_allowed} onChange={e => act(async () => { await api("/policy", spaceId, { method: "PATCH", body: JSON.stringify({ model_allowed: e.target.checked }) }); await loadProfile(); })}>允许所配置的模型处理研究材料</Checkbox><p className="team-muted">{profile.mode === "demo" ? "当前使用示例资料，不调用外部模型和搜索服务。" : "请在使用前向运营者核实模型服务、处理地点与留存条款。禁止出网的材料不能上传。"}</p></div>
           <div className="team-card"><h2>额度与用量</h2><p>可用 {usage?.available ?? "—"} · 预占 {usage?.reserved ?? "—"} · {usage?.unit}</p><p className="team-muted">模型每 1,000 tokens 向上取整计 1 分，搜索每次 5 分，团队资料检索不计分。示例环境的计划、网页资料和成稿各计 2 分。未产出报告的处理失败退回积分；消耗待核实时保留预占，核实后结算。</p><Table size="small" rowKey="id" dataSource={usage?.ledger || []} columns={[{ title: "时间", render: (_, l) => date(l.created) }, { title: "操作", render: (_, l) => ({ grant: "开通赠送", reserve: "任务预占", settle: "任务结算", adjust: "人工调整" }[l.operation as string] || l.operation) }, { title: "积分", dataIndex: "amount" }, { title: "说明", dataIndex: "reason" }]} /></div>
         </>}
-        <footer className="team-footer">深度研搜 · 团队研究工作台</footer>
+        <footer className="team-footer">多源研究工作台</footer>
       </div>
     </main>
     <Modal title="新建私有研究" open={newTask} footer={null} onCancel={() => setNewTask(false)} destroyOnHidden><Form form={form} layout="vertical" initialValues={{ sources: ["web", "kb"], budget: 40 }} onFinish={values => act(() => submitResearch(values))}>

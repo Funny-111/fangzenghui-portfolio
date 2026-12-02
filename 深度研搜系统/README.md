@@ -1,10 +1,10 @@
-# 深度研搜 · 团队研究工作台
+# 多源研究工作台
 
 面向小型产品团队的竞品与机会研究：结合公开资料和团队文档，形成带引用的研究初稿，复核后主动分享。
 
 当前为个人 SaaS MVP。已完成本地功能、租户隔离和重启演练；真实服务集成、研究质量及企业生产运行尚未验收。
 
-![团队研究工作台](deepsearch-agents/docs/images/saas-workspace.png)
+![多源研究工作台](deepsearch-agents/docs/images/saas-workspace.png)
 
 ## 产品流程
 
