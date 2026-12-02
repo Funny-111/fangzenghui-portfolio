@@ -1,0 +1,4 @@
+# Frozen inputs use exact byte hashes. Preserve their original line endings on checkout.
+evaluation/orders_v2/** -text
+evaluation/orders_v2.1/** -text
+evaluation/reference.py -text

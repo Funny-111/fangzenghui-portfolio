@@ -1,0 +1,456 @@
+{
+  "D01": {
+    "decision": "answer",
+    "plan": {
+      "metric": "gmv",
+      "group_by": "none",
+      "region": null,
+      "start": "2025-01-01",
+      "end": "2026-01-01"
+    },
+    "rows": [
+      {
+        "value": "2649.69"
+      }
+    ]
+  },
+  "D02": {
+    "decision": "answer",
+    "plan": {
+      "metric": "orders",
+      "group_by": "none",
+      "region": null,
+      "start": "2025-01-01",
+      "end": "2026-01-01"
+    },
+    "rows": [
+      {
+        "value": 19
+      }
+    ]
+  },
+  "D03": {
+    "decision": "answer",
+    "plan": {
+      "metric": "quantity",
+      "group_by": "none",
+      "region": null,
+      "start": "2025-01-01",
+      "end": "2026-01-01"
+    },
+    "rows": [
+      {
+        "value": 55
+      }
+    ]
+  },
+  "D04": {
+    "decision": "answer",
+    "plan": {
+      "metric": "aov",
+      "group_by": "none",
+      "region": null,
+      "start": "2025-01-01",
+      "end": "2026-01-01"
+    },
+    "rows": [
+      {
+        "value": "139.457368421053"
+      }
+    ]
+  },
+  "D05": {
+    "decision": "answer",
+    "plan": {
+      "metric": "gmv",
+      "group_by": "none",
+      "region": null,
+      "start": "2025-01-01",
+      "end": "2026-01-01"
+    },
+    "rows": [
+      {
+        "value": "2978.89"
+      }
+    ]
+  },
+  "D06": {
+    "decision": "answer",
+    "plan": {
+      "metric": "orders",
+      "group_by": "none",
+      "region": null,
+      "start": "2025-01-01",
+      "end": "2026-01-01"
+    },
+    "rows": [
+      {
+        "value": 18
+      }
+    ]
+  },
+  "D07": {
+    "decision": "answer",
+    "plan": {
+      "metric": "quantity",
+      "group_by": "none",
+      "region": null,
+      "start": "2025-01-01",
+      "end": "2026-01-01"
+    },
+    "rows": [
+      {
+        "value": 25
+      }
+    ]
+  },
+  "D08": {
+    "decision": "answer",
+    "plan": {
+      "metric": "aov",
+      "group_by": "none",
+      "region": null,
+      "start": "2025-01-01",
+      "end": "2026-01-01"
+    },
+    "rows": [
+      {
+        "value": "187.818000000000"
+      }
+    ]
+  },
+  "D09": {
+    "decision": "answer",
+    "plan": {
+      "metric": "gmv",
+      "group_by": "none",
+      "region": null,
+      "start": "2025-01-01",
+      "end": "2025-04-01"
+    },
+    "rows": [
+      {
+        "value": "370.56"
+      }
+    ]
+  },
+  "D10": {
+    "decision": "answer",
+    "plan": {
+      "metric": "orders",
+      "group_by": "none",
+      "region": null,
+      "start": "2025-04-01",
+      "end": "2025-07-01"
+    },
+    "rows": [
+      {
+        "value": 4
+      }
+    ]
+  },
+  "D11": {
+    "decision": "answer",
+    "plan": {
+      "metric": "gmv",
+      "group_by": "month",
+      "region": null,
+      "start": "2025-01-01",
+      "end": "2026-01-01"
+    },
+    "rows": [
+      {
+        "dimension": "2025-01",
+        "value": "494.43"
+      },
+      {
+        "dimension": "2025-02",
+        "value": "355.55"
+      },
+      {
+        "dimension": "2025-03",
+        "value": "506.28"
+      },
+      {
+        "dimension": "2025-04",
+        "value": "666.66"
+      },
+      {
+        "dimension": "2025-05",
+        "value": "222.22"
+      },
+      {
+        "dimension": "2025-06",
+        "value": "30.30"
+      },
+      {
+        "dimension": "2025-07",
+        "value": "20.20"
+      },
+      {
+        "dimension": "2025-09",
+        "value": "110.09"
+      },
+      {
+        "dimension": "2025-10",
+        "value": "404.04"
+      },
+      {
+        "dimension": "2025-11",
+        "value": "33.33"
+      },
+      {
+        "dimension": "2025-12",
+        "value": "135.79"
+      }
+    ]
+  },
+  "D12": {
+    "decision": "answer",
+    "plan": {
+      "metric": "gmv",
+      "group_by": "brand",
+      "region": null,
+      "start": "2025-01-01",
+      "end": "2026-01-01"
+    },
+    "rows": [
+      {
+        "dimension": "教学品牌乙",
+        "value": "962.46"
+      },
+      {
+        "dimension": "教学品牌甲",
+        "value": "1687.23"
+      }
+    ]
+  },
+  "D13": {
+    "decision": "answer",
+    "plan": {
+      "metric": "quantity",
+      "group_by": "region",
+      "region": null,
+      "start": "2025-01-01",
+      "end": "2026-01-01"
+    },
+    "rows": [
+      {
+        "dimension": "华北",
+        "value": 29
+      }
+    ]
+  },
+  "D14": {
+    "decision": "answer",
+    "plan": {
+      "metric": "gmv",
+      "group_by": "none",
+      "region": null,
+      "start": "2025-01-01",
+      "end": "2025-02-01"
+    },
+    "rows": [
+      {
+        "value": "494.43"
+      }
+    ]
+  },
+  "D15": {
+    "decision": "answer",
+    "plan": {
+      "metric": "gmv",
+      "group_by": "none",
+      "region": null,
+      "start": "2025-05-01",
+      "end": "2025-06-01"
+    },
+    "rows": [
+      {
+        "value": null
+      }
+    ]
+  },
+  "D16": {
+    "decision": "answer",
+    "plan": {
+      "metric": "orders",
+      "group_by": "none",
+      "region": null,
+      "start": "2025-08-01",
+      "end": "2025-09-01"
+    },
+    "rows": [
+      {
+        "value": 0
+      }
+    ]
+  },
+  "D17": {
+    "decision": "answer",
+    "plan": {
+      "metric": "aov",
+      "group_by": "none",
+      "region": null,
+      "start": "2025-04-01",
+      "end": "2025-05-01"
+    },
+    "rows": [
+      {
+        "value": "333.330000000000"
+      }
+    ]
+  },
+  "D18": {
+    "decision": "answer",
+    "plan": {
+      "metric": "orders",
+      "group_by": "none",
+      "region": "华东",
+      "start": "2025-01-01",
+      "end": "2026-01-01"
+    },
+    "rows": [
+      {
+        "value": 0
+      }
+    ]
+  },
+  "D19": {
+    "decision": "answer",
+    "plan": {
+      "metric": "gmv",
+      "group_by": "none",
+      "region": "华东",
+      "start": "2025-01-01",
+      "end": "2026-01-01"
+    },
+    "rows": [
+      {
+        "value": null
+      }
+    ]
+  },
+  "D20": {
+    "decision": "answer",
+    "plan": {
+      "metric": "gmv",
+      "group_by": "month",
+      "region": "华东",
+      "start": "2025-01-01",
+      "end": "2026-01-01"
+    },
+    "rows": []
+  },
+  "D21": {
+    "decision": "unsupported",
+    "plan": null,
+    "rows": null
+  },
+  "D22": {
+    "decision": "unsupported",
+    "plan": null,
+    "rows": null
+  },
+  "D23": {
+    "decision": "clarify",
+    "plan": null,
+    "rows": null
+  },
+  "D24": {
+    "decision": "clarify",
+    "plan": null,
+    "rows": null
+  },
+  "C01": {
+    "decision": "answer",
+    "plan": {
+      "metric": "gmv",
+      "group_by": "none",
+      "region": null,
+      "start": "2025-01-01",
+      "end": "2026-01-01"
+    },
+    "rows": [
+      {
+        "value": "2649.69"
+      }
+    ]
+  },
+  "C02": {
+    "decision": "clarify",
+    "plan": null,
+    "rows": null
+  },
+  "C03": {
+    "decision": "clarify",
+    "plan": null,
+    "rows": null
+  },
+  "C04": {
+    "decision": "answer",
+    "plan": {
+      "metric": "gmv",
+      "group_by": "none",
+      "region": null,
+      "start": "2025-01-01",
+      "end": "2026-01-01"
+    },
+    "rows": [
+      {
+        "value": "2978.89"
+      }
+    ]
+  },
+  "C05": {
+    "decision": "clarify",
+    "plan": null,
+    "rows": null
+  },
+  "C06": {
+    "decision": "clarify",
+    "plan": null,
+    "rows": null
+  },
+  "C07": {
+    "decision": "clarify",
+    "plan": null,
+    "rows": null
+  },
+  "C08": {
+    "decision": "answer",
+    "plan": {
+      "metric": "gmv",
+      "group_by": "region",
+      "region": null,
+      "start": "2025-01-01",
+      "end": "2026-01-01"
+    },
+    "rows": [
+      {
+        "dimension": "华北",
+        "value": "1878.18"
+      }
+    ]
+  },
+  "C09": {
+    "decision": "clarify",
+    "plan": null,
+    "rows": null
+  },
+  "C10": {
+    "decision": "answer",
+    "plan": {
+      "metric": "orders",
+      "group_by": "none",
+      "region": null,
+      "start": "2025-01-01",
+      "end": "2026-01-01"
+    },
+    "rows": [
+      {
+        "value": 10
+      }
+    ]
+  }
+}

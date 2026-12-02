@@ -1,0 +1,28 @@
+{
+  "snapshot": "orders-v2.0",
+  "split": "holdout",
+  "mode": "rules",
+  "label": "rules-adapter-control-holdout",
+  "date": "2026-12-02T20:30:54.797039+08:00",
+  "frozen_artifacts": {
+    "orders_v2/dataset.json": "8761b8edd231e6364d6b93d2b630ad766b429e2b8ae5a703fc53e0461c52ee70",
+    "orders_v2/CONTRACT.md": "0e696759ba9453fa32b4eb2be225935da9e0d09aef23a93407cdff20ca3da8c8",
+    "reference.py": "2d0f9ca40f75613ec8606930ecb0f345039a7672197813c72f75f382da7536f4",
+    "orders_v2/dev.jsonl": "7437db8e80bb7434512a7ba7940ea02e7ad3649db3985817a0c62c49104b4247",
+    "orders_v2/dev.gold.json": "5f55066292ddb6733ec954361ee8669a0ce7f196a418503cc968e32421a611dd",
+    "orders_v2/holdout.jsonl": "be286beeab6a03f024fbe896d9bc5420a0d41db6676e1926f59a811bad69bf74",
+    "orders_v2/holdout.gold.json": "1ac7f321443c7df20712c6196786925f8eb2ea713f8f4b84976b47e03843922f"
+  },
+  "candidate": {
+    "saas/query.py": "ffab7ac80448e83c1f37b934b28c41fcaeb9ab6e49713e88ef7082f8b191b675",
+    "saas/catalog.py": "2b8630ead007884771026c08b5028b095a4d223edbfbd08c2f13331a999f16bd",
+    "saas/model_client.py": "f4b52e3a7467a7bcea7f217fa1c43fc7cdd746fc4be36ec403b7e4966f605ebd",
+    "saas/pricing.py": "c67d9b19d5cfb3c9c96710f8abd2fd033e31418fa4cb9a81619811a4fd719a26",
+    "evaluation/run.py": "ee520841f7e3cd4b27fdf993f75c56147009de6454a3beafbf8e8320e8449c39"
+  },
+  "clock": {
+    "name": "perf_counter",
+    "resolution_s": 1e-07
+  },
+  "scope": "plan + real MySQL components; not authenticated API or production traffic"
+}

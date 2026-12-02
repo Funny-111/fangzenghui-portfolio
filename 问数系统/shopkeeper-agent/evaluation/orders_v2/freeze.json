@@ -1,0 +1,17 @@
+{
+  "snapshot": "orders-v2.0",
+  "independence": "internal frozen holdout, not third-party or blind",
+  "files": {
+    "orders_v2/dataset.json": "8761b8edd231e6364d6b93d2b630ad766b429e2b8ae5a703fc53e0461c52ee70",
+    "orders_v2/CONTRACT.md": "0e696759ba9453fa32b4eb2be225935da9e0d09aef23a93407cdff20ca3da8c8",
+    "reference.py": "2d0f9ca40f75613ec8606930ecb0f345039a7672197813c72f75f382da7536f4",
+    "orders_v2/dev.jsonl": "7437db8e80bb7434512a7ba7940ea02e7ad3649db3985817a0c62c49104b4247",
+    "orders_v2/dev.gold.json": "5f55066292ddb6733ec954361ee8669a0ce7f196a418503cc968e32421a611dd",
+    "orders_v2/holdout.jsonl": "be286beeab6a03f024fbe896d9bc5420a0d41db6676e1926f59a811bad69bf74",
+    "orders_v2/holdout.gold.json": "1ac7f321443c7df20712c6196786925f8eb2ea713f8f4b84976b47e03843922f"
+  },
+  "splits": {
+    "dev": 24,
+    "holdout": 24
+  }
+}

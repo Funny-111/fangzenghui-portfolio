@@ -1,0 +1,39 @@
+{
+  "smoke_passed": true,
+  "provider_calls": 39,
+  "request_cap": 40,
+  "splits": {
+    "dev": {
+      "passed": 24,
+      "total": 24,
+      "answer_passed": 20,
+      "answer_total": 20,
+      "behavior_passed": 4,
+      "behavior_total": 4,
+      "known_cost_sum": 0,
+      "unknown_cost_cases": 20,
+      "provider_calls": 20,
+      "known_input_tokens": 9705,
+      "known_output_tokens": 644,
+      "unknown_token_cases": 0,
+      "answered_component_median_s": 2.052566,
+      "answered_component_p95_s": 2.365191
+    },
+    "holdout": {
+      "passed": 23,
+      "total": 24,
+      "answer_passed": 17,
+      "answer_total": 17,
+      "behavior_passed": 6,
+      "behavior_total": 7,
+      "known_cost_sum": 0,
+      "unknown_cost_cases": 18,
+      "provider_calls": 18,
+      "known_input_tokens": 8753,
+      "known_output_tokens": 576,
+      "unknown_token_cases": 0,
+      "answered_component_median_s": 2.159818,
+      "answered_component_p95_s": 2.442575
+    }
+  }
+}

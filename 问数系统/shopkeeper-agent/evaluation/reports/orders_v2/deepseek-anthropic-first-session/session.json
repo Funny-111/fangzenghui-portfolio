@@ -1,0 +1,20 @@
+{
+  "configuration_source": "project-model-in-memory",
+  "endpoint_host": "api.deepseek.com",
+  "requested_model": "deepseek-flash",
+  "protocol": "anthropic",
+  "thinking": "disabled",
+  "max_output_tokens": 500,
+  "automatic_retries": 0,
+  "request_cap": 40,
+  "maximum_planned_calls": 39,
+  "candidate": {
+    "saas/query.py": "ffab7ac80448e83c1f37b934b28c41fcaeb9ab6e49713e88ef7082f8b191b675",
+    "saas/catalog.py": "2b8630ead007884771026c08b5028b095a4d223edbfbd08c2f13331a999f16bd",
+    "saas/model_client.py": "f4b52e3a7467a7bcea7f217fa1c43fc7cdd746fc4be36ec403b7e4966f605ebd",
+    "saas/pricing.py": "c67d9b19d5cfb3c9c96710f8abd2fd033e31418fa4cb9a81619811a4fd719a26",
+    "evaluation/run.py": "ee520841f7e3cd4b27fdf993f75c56147009de6454a3beafbf8e8320e8449c39"
+  },
+  "prompt_data": "schema, fixed metric definitions and synthetic questions only",
+  "price_policy": "matching reviewed price only; missing prices remain unknown"
+}

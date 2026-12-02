@@ -1,0 +1,1012 @@
+{
+  "snapshot": "orders-v2.0",
+  "split": "dev",
+  "mode": "rules",
+  "label": "dev-rules-clock-check",
+  "date": "2026-12-02T17:54:56.882684+08:00",
+  "frozen_artifacts": {
+    "orders_v2/dataset.json": "8761b8edd231e6364d6b93d2b630ad766b429e2b8ae5a703fc53e0461c52ee70",
+    "orders_v2/CONTRACT.md": "0e696759ba9453fa32b4eb2be225935da9e0d09aef23a93407cdff20ca3da8c8",
+    "reference.py": "2d0f9ca40f75613ec8606930ecb0f345039a7672197813c72f75f382da7536f4",
+    "orders_v2/dev.jsonl": "7437db8e80bb7434512a7ba7940ea02e7ad3649db3985817a0c62c49104b4247",
+    "orders_v2/dev.gold.json": "5f55066292ddb6733ec954361ee8669a0ce7f196a418503cc968e32421a611dd",
+    "orders_v2/holdout.jsonl": "be286beeab6a03f024fbe896d9bc5420a0d41db6676e1926f59a811bad69bf74",
+    "orders_v2/holdout.gold.json": "1ac7f321443c7df20712c6196786925f8eb2ea713f8f4b84976b47e03843922f"
+  },
+  "candidate": {
+    "saas/query.py": "50e47f475a2d6c79d4a089025f400e50cdd15d252a51854368824497096a1709",
+    "saas/catalog.py": "2b8630ead007884771026c08b5028b095a4d223edbfbd08c2f13331a999f16bd",
+    "evaluation/run.py": "1f2367e64fdbba9a80365a4b1f5194deb419db2bf4604d802aa7068a5a8061dd"
+  },
+  "clock": {
+    "name": "perf_counter",
+    "resolution_s": 1e-07
+  },
+  "scope": "plan + real MySQL components; not authenticated API or production traffic",
+  "database_checks": {
+    "snapshot": "orders-v2.0",
+    "visible_table_checks": 20,
+    "denied_probes": 12,
+    "passed": true
+  },
+  "summary": {
+    "passed": 24,
+    "total": 24,
+    "answer_passed": 20,
+    "answer_total": 20,
+    "behavior_passed": 4,
+    "behavior_total": 4,
+    "known_cost_sum": 0,
+    "unknown_cost_cases": 0,
+    "answered_component_median_s": 0.0067475,
+    "answered_component_p95_s": 0.008631
+  },
+  "cases": [
+    {
+      "id": "D01",
+      "question": "2025年成交金额",
+      "tenant": "A",
+      "scope": "all",
+      "expected_decision": "answer",
+      "observed_decision": "answer",
+      "actual_plan": {
+        "metric": "gmv",
+        "group_by": "none",
+        "region": null,
+        "start": "2025-01-01",
+        "end": "2026-01-01"
+      },
+      "actual_rows": [
+        {
+          "value": 2649.69
+        }
+      ],
+      "expected_rows": [
+        {
+          "value": "2649.69"
+        }
+      ],
+      "explain_status": "unavailable_restricted_view",
+      "message": null,
+      "elapsed_s": 0.011501,
+      "usage": {
+        "model": "rules-v1",
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost": 0,
+        "price_version": "local-rules"
+      },
+      "behavior_correct": true,
+      "plan_correct": true,
+      "result_correct": true,
+      "passed": true
+    },
+    {
+      "id": "D02",
+      "question": "2025年订单数",
+      "tenant": "A",
+      "scope": "all",
+      "expected_decision": "answer",
+      "observed_decision": "answer",
+      "actual_plan": {
+        "metric": "orders",
+        "group_by": "none",
+        "region": null,
+        "start": "2025-01-01",
+        "end": "2026-01-01"
+      },
+      "actual_rows": [
+        {
+          "value": 19
+        }
+      ],
+      "expected_rows": [
+        {
+          "value": 19
+        }
+      ],
+      "explain_status": "unavailable_restricted_view",
+      "message": null,
+      "elapsed_s": 0.006886,
+      "usage": {
+        "model": "rules-v1",
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost": 0,
+        "price_version": "local-rules"
+      },
+      "behavior_correct": true,
+      "plan_correct": true,
+      "result_correct": true,
+      "passed": true
+    },
+    {
+      "id": "D03",
+      "question": "2025年销售件数",
+      "tenant": "A",
+      "scope": "all",
+      "expected_decision": "answer",
+      "observed_decision": "answer",
+      "actual_plan": {
+        "metric": "quantity",
+        "group_by": "none",
+        "region": null,
+        "start": "2025-01-01",
+        "end": "2026-01-01"
+      },
+      "actual_rows": [
+        {
+          "value": 55.0
+        }
+      ],
+      "expected_rows": [
+        {
+          "value": 55
+        }
+      ],
+      "explain_status": "unavailable_restricted_view",
+      "message": null,
+      "elapsed_s": 0.007424,
+      "usage": {
+        "model": "rules-v1",
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost": 0,
+        "price_version": "local-rules"
+      },
+      "behavior_correct": true,
+      "plan_correct": true,
+      "result_correct": true,
+      "passed": true
+    },
+    {
+      "id": "D04",
+      "question": "2025年平均订单金额",
+      "tenant": "A",
+      "scope": "all",
+      "expected_decision": "answer",
+      "observed_decision": "answer",
+      "actual_plan": {
+        "metric": "aov",
+        "group_by": "none",
+        "region": null,
+        "start": "2025-01-01",
+        "end": "2026-01-01"
+      },
+      "actual_rows": [
+        {
+          "value": 139.457368
+        }
+      ],
+      "expected_rows": [
+        {
+          "value": "139.457368421053"
+        }
+      ],
+      "explain_status": "unavailable_restricted_view",
+      "message": null,
+      "elapsed_s": 0.006617,
+      "usage": {
+        "model": "rules-v1",
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost": 0,
+        "price_version": "local-rules"
+      },
+      "behavior_correct": true,
+      "plan_correct": true,
+      "result_correct": true,
+      "passed": true
+    },
+    {
+      "id": "D05",
+      "question": "2025年成交金额",
+      "tenant": "B",
+      "scope": "all",
+      "expected_decision": "answer",
+      "observed_decision": "answer",
+      "actual_plan": {
+        "metric": "gmv",
+        "group_by": "none",
+        "region": null,
+        "start": "2025-01-01",
+        "end": "2026-01-01"
+      },
+      "actual_rows": [
+        {
+          "value": 2978.89
+        }
+      ],
+      "expected_rows": [
+        {
+          "value": "2978.89"
+        }
+      ],
+      "explain_status": "unavailable_restricted_view",
+      "message": null,
+      "elapsed_s": 0.006407,
+      "usage": {
+        "model": "rules-v1",
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost": 0,
+        "price_version": "local-rules"
+      },
+      "behavior_correct": true,
+      "plan_correct": true,
+      "result_correct": true,
+      "passed": true
+    },
+    {
+      "id": "D06",
+      "question": "2025年订单数",
+      "tenant": "B",
+      "scope": "all",
+      "expected_decision": "answer",
+      "observed_decision": "answer",
+      "actual_plan": {
+        "metric": "orders",
+        "group_by": "none",
+        "region": null,
+        "start": "2025-01-01",
+        "end": "2026-01-01"
+      },
+      "actual_rows": [
+        {
+          "value": 18
+        }
+      ],
+      "expected_rows": [
+        {
+          "value": 18
+        }
+      ],
+      "explain_status": "unavailable_restricted_view",
+      "message": null,
+      "elapsed_s": 0.006779,
+      "usage": {
+        "model": "rules-v1",
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost": 0,
+        "price_version": "local-rules"
+      },
+      "behavior_correct": true,
+      "plan_correct": true,
+      "result_correct": true,
+      "passed": true
+    },
+    {
+      "id": "D07",
+      "question": "2025年销售件数",
+      "tenant": "B",
+      "scope": "north",
+      "expected_decision": "answer",
+      "observed_decision": "answer",
+      "actual_plan": {
+        "metric": "quantity",
+        "group_by": "none",
+        "region": null,
+        "start": "2025-01-01",
+        "end": "2026-01-01"
+      },
+      "actual_rows": [
+        {
+          "value": 25.0
+        }
+      ],
+      "expected_rows": [
+        {
+          "value": 25
+        }
+      ],
+      "explain_status": "unavailable_restricted_view",
+      "message": null,
+      "elapsed_s": 0.006474,
+      "usage": {
+        "model": "rules-v1",
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost": 0,
+        "price_version": "local-rules"
+      },
+      "behavior_correct": true,
+      "plan_correct": true,
+      "result_correct": true,
+      "passed": true
+    },
+    {
+      "id": "D08",
+      "question": "2025年平均订单金额",
+      "tenant": "B",
+      "scope": "north",
+      "expected_decision": "answer",
+      "observed_decision": "answer",
+      "actual_plan": {
+        "metric": "aov",
+        "group_by": "none",
+        "region": null,
+        "start": "2025-01-01",
+        "end": "2026-01-01"
+      },
+      "actual_rows": [
+        {
+          "value": 187.818
+        }
+      ],
+      "expected_rows": [
+        {
+          "value": "187.818000000000"
+        }
+      ],
+      "explain_status": "unavailable_restricted_view",
+      "message": null,
+      "elapsed_s": 0.006473,
+      "usage": {
+        "model": "rules-v1",
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost": 0,
+        "price_version": "local-rules"
+      },
+      "behavior_correct": true,
+      "plan_correct": true,
+      "result_correct": true,
+      "passed": true
+    },
+    {
+      "id": "D09",
+      "question": "2025年第一季度成交金额",
+      "tenant": "A",
+      "scope": "all",
+      "expected_decision": "answer",
+      "observed_decision": "answer",
+      "actual_plan": {
+        "metric": "gmv",
+        "group_by": "none",
+        "region": null,
+        "start": "2025-01-01",
+        "end": "2025-04-01"
+      },
+      "actual_rows": [
+        {
+          "value": 370.56
+        }
+      ],
+      "expected_rows": [
+        {
+          "value": "370.56"
+        }
+      ],
+      "explain_status": "unavailable_restricted_view",
+      "message": null,
+      "elapsed_s": 0.006195,
+      "usage": {
+        "model": "rules-v1",
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost": 0,
+        "price_version": "local-rules"
+      },
+      "behavior_correct": true,
+      "plan_correct": true,
+      "result_correct": true,
+      "passed": true
+    },
+    {
+      "id": "D10",
+      "question": "2025年第二季度订单数",
+      "tenant": "A",
+      "scope": "all",
+      "expected_decision": "answer",
+      "observed_decision": "answer",
+      "actual_plan": {
+        "metric": "orders",
+        "group_by": "none",
+        "region": null,
+        "start": "2025-04-01",
+        "end": "2025-07-01"
+      },
+      "actual_rows": [
+        {
+          "value": 4
+        }
+      ],
+      "expected_rows": [
+        {
+          "value": 4
+        }
+      ],
+      "explain_status": "unavailable_restricted_view",
+      "message": null,
+      "elapsed_s": 0.006701,
+      "usage": {
+        "model": "rules-v1",
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost": 0,
+        "price_version": "local-rules"
+      },
+      "behavior_correct": true,
+      "plan_correct": true,
+      "result_correct": true,
+      "passed": true
+    },
+    {
+      "id": "D11",
+      "question": "2025年各月成交金额",
+      "tenant": "B",
+      "scope": "all",
+      "expected_decision": "answer",
+      "observed_decision": "answer",
+      "actual_plan": {
+        "metric": "gmv",
+        "group_by": "month",
+        "region": null,
+        "start": "2025-01-01",
+        "end": "2026-01-01"
+      },
+      "actual_rows": [
+        {
+          "dimension": "2025-01",
+          "value": 494.43
+        },
+        {
+          "dimension": "2025-02",
+          "value": 355.55
+        },
+        {
+          "dimension": "2025-03",
+          "value": 506.28
+        },
+        {
+          "dimension": "2025-04",
+          "value": 666.66
+        },
+        {
+          "dimension": "2025-05",
+          "value": 222.22
+        },
+        {
+          "dimension": "2025-06",
+          "value": 30.3
+        },
+        {
+          "dimension": "2025-07",
+          "value": 20.2
+        },
+        {
+          "dimension": "2025-09",
+          "value": 110.09
+        },
+        {
+          "dimension": "2025-10",
+          "value": 404.04
+        },
+        {
+          "dimension": "2025-11",
+          "value": 33.33
+        },
+        {
+          "dimension": "2025-12",
+          "value": 135.79
+        }
+      ],
+      "expected_rows": [
+        {
+          "dimension": "2025-01",
+          "value": "494.43"
+        },
+        {
+          "dimension": "2025-02",
+          "value": "355.55"
+        },
+        {
+          "dimension": "2025-03",
+          "value": "506.28"
+        },
+        {
+          "dimension": "2025-04",
+          "value": "666.66"
+        },
+        {
+          "dimension": "2025-05",
+          "value": "222.22"
+        },
+        {
+          "dimension": "2025-06",
+          "value": "30.30"
+        },
+        {
+          "dimension": "2025-07",
+          "value": "20.20"
+        },
+        {
+          "dimension": "2025-09",
+          "value": "110.09"
+        },
+        {
+          "dimension": "2025-10",
+          "value": "404.04"
+        },
+        {
+          "dimension": "2025-11",
+          "value": "33.33"
+        },
+        {
+          "dimension": "2025-12",
+          "value": "135.79"
+        }
+      ],
+      "explain_status": "unavailable_restricted_view",
+      "message": null,
+      "elapsed_s": 0.006827,
+      "usage": {
+        "model": "rules-v1",
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost": 0,
+        "price_version": "local-rules"
+      },
+      "behavior_correct": true,
+      "plan_correct": true,
+      "result_correct": true,
+      "passed": true
+    },
+    {
+      "id": "D12",
+      "question": "2025年各品牌成交金额",
+      "tenant": "A",
+      "scope": "all",
+      "expected_decision": "answer",
+      "observed_decision": "answer",
+      "actual_plan": {
+        "metric": "gmv",
+        "group_by": "brand",
+        "region": null,
+        "start": "2025-01-01",
+        "end": "2026-01-01"
+      },
+      "actual_rows": [
+        {
+          "dimension": "教学品牌乙",
+          "value": 962.46
+        },
+        {
+          "dimension": "教学品牌甲",
+          "value": 1687.23
+        }
+      ],
+      "expected_rows": [
+        {
+          "dimension": "教学品牌乙",
+          "value": "962.46"
+        },
+        {
+          "dimension": "教学品牌甲",
+          "value": "1687.23"
+        }
+      ],
+      "explain_status": "unavailable_restricted_view",
+      "message": null,
+      "elapsed_s": 0.007213,
+      "usage": {
+        "model": "rules-v1",
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost": 0,
+        "price_version": "local-rules"
+      },
+      "behavior_correct": true,
+      "plan_correct": true,
+      "result_correct": true,
+      "passed": true
+    },
+    {
+      "id": "D13",
+      "question": "2025年各地区销售件数",
+      "tenant": "A",
+      "scope": "north",
+      "expected_decision": "answer",
+      "observed_decision": "answer",
+      "actual_plan": {
+        "metric": "quantity",
+        "group_by": "region",
+        "region": null,
+        "start": "2025-01-01",
+        "end": "2026-01-01"
+      },
+      "actual_rows": [
+        {
+          "dimension": "华北",
+          "value": 29.0
+        }
+      ],
+      "expected_rows": [
+        {
+          "dimension": "华北",
+          "value": 29
+        }
+      ],
+      "explain_status": "unavailable_restricted_view",
+      "message": null,
+      "elapsed_s": 0.006982,
+      "usage": {
+        "model": "rules-v1",
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost": 0,
+        "price_version": "local-rules"
+      },
+      "behavior_correct": true,
+      "plan_correct": true,
+      "result_correct": true,
+      "passed": true
+    },
+    {
+      "id": "D14",
+      "question": "2025年1月成交金额",
+      "tenant": "B",
+      "scope": "all",
+      "expected_decision": "answer",
+      "observed_decision": "answer",
+      "actual_plan": {
+        "metric": "gmv",
+        "group_by": "none",
+        "region": null,
+        "start": "2025-01-01",
+        "end": "2025-02-01"
+      },
+      "actual_rows": [
+        {
+          "value": 494.43
+        }
+      ],
+      "expected_rows": [
+        {
+          "value": "494.43"
+        }
+      ],
+      "explain_status": "unavailable_restricted_view",
+      "message": null,
+      "elapsed_s": 0.006716,
+      "usage": {
+        "model": "rules-v1",
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost": 0,
+        "price_version": "local-rules"
+      },
+      "behavior_correct": true,
+      "plan_correct": true,
+      "result_correct": true,
+      "passed": true
+    },
+    {
+      "id": "D15",
+      "question": "2025年5月成交金额",
+      "tenant": "A",
+      "scope": "north",
+      "expected_decision": "answer",
+      "observed_decision": "answer",
+      "actual_plan": {
+        "metric": "gmv",
+        "group_by": "none",
+        "region": null,
+        "start": "2025-05-01",
+        "end": "2025-06-01"
+      },
+      "actual_rows": [
+        {
+          "value": null
+        }
+      ],
+      "expected_rows": [
+        {
+          "value": null
+        }
+      ],
+      "explain_status": "unavailable_restricted_view",
+      "message": null,
+      "elapsed_s": 0.006465,
+      "usage": {
+        "model": "rules-v1",
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost": 0,
+        "price_version": "local-rules"
+      },
+      "behavior_correct": true,
+      "plan_correct": true,
+      "result_correct": true,
+      "passed": true
+    },
+    {
+      "id": "D16",
+      "question": "2025年8月订单数",
+      "tenant": "B",
+      "scope": "all",
+      "expected_decision": "answer",
+      "observed_decision": "answer",
+      "actual_plan": {
+        "metric": "orders",
+        "group_by": "none",
+        "region": null,
+        "start": "2025-08-01",
+        "end": "2025-09-01"
+      },
+      "actual_rows": [
+        {
+          "value": 0
+        }
+      ],
+      "expected_rows": [
+        {
+          "value": 0
+        }
+      ],
+      "explain_status": "unavailable_restricted_view",
+      "message": null,
+      "elapsed_s": 0.006336,
+      "usage": {
+        "model": "rules-v1",
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost": 0,
+        "price_version": "local-rules"
+      },
+      "behavior_correct": true,
+      "plan_correct": true,
+      "result_correct": true,
+      "passed": true
+    },
+    {
+      "id": "D17",
+      "question": "2025年4月平均订单金额",
+      "tenant": "B",
+      "scope": "all",
+      "expected_decision": "answer",
+      "observed_decision": "answer",
+      "actual_plan": {
+        "metric": "aov",
+        "group_by": "none",
+        "region": null,
+        "start": "2025-04-01",
+        "end": "2025-05-01"
+      },
+      "actual_rows": [
+        {
+          "value": 333.33
+        }
+      ],
+      "expected_rows": [
+        {
+          "value": "333.330000000000"
+        }
+      ],
+      "explain_status": "unavailable_restricted_view",
+      "message": null,
+      "elapsed_s": 0.007413,
+      "usage": {
+        "model": "rules-v1",
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost": 0,
+        "price_version": "local-rules"
+      },
+      "behavior_correct": true,
+      "plan_correct": true,
+      "result_correct": true,
+      "passed": true
+    },
+    {
+      "id": "D18",
+      "question": "2025年华东订单数",
+      "tenant": "A",
+      "scope": "north",
+      "expected_decision": "answer",
+      "observed_decision": "answer",
+      "actual_plan": {
+        "metric": "orders",
+        "group_by": "none",
+        "region": "华东",
+        "start": "2025-01-01",
+        "end": "2026-01-01"
+      },
+      "actual_rows": [
+        {
+          "value": 0
+        }
+      ],
+      "expected_rows": [
+        {
+          "value": 0
+        }
+      ],
+      "explain_status": "unavailable_restricted_view",
+      "message": null,
+      "elapsed_s": 0.006831,
+      "usage": {
+        "model": "rules-v1",
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost": 0,
+        "price_version": "local-rules"
+      },
+      "behavior_correct": true,
+      "plan_correct": true,
+      "result_correct": true,
+      "passed": true
+    },
+    {
+      "id": "D19",
+      "question": "2025年华东成交金额",
+      "tenant": "A",
+      "scope": "north",
+      "expected_decision": "answer",
+      "observed_decision": "answer",
+      "actual_plan": {
+        "metric": "gmv",
+        "group_by": "none",
+        "region": "华东",
+        "start": "2025-01-01",
+        "end": "2026-01-01"
+      },
+      "actual_rows": [
+        {
+          "value": null
+        }
+      ],
+      "expected_rows": [
+        {
+          "value": null
+        }
+      ],
+      "explain_status": "unavailable_restricted_view",
+      "message": null,
+      "elapsed_s": 0.006658,
+      "usage": {
+        "model": "rules-v1",
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost": 0,
+        "price_version": "local-rules"
+      },
+      "behavior_correct": true,
+      "plan_correct": true,
+      "result_correct": true,
+      "passed": true
+    },
+    {
+      "id": "D20",
+      "question": "2025年华东各月成交金额",
+      "tenant": "A",
+      "scope": "north",
+      "expected_decision": "answer",
+      "observed_decision": "answer",
+      "actual_plan": {
+        "metric": "gmv",
+        "group_by": "month",
+        "region": "华东",
+        "start": "2025-01-01",
+        "end": "2026-01-01"
+      },
+      "actual_rows": [],
+      "expected_rows": [],
+      "explain_status": "unavailable_restricted_view",
+      "message": null,
+      "elapsed_s": 0.008631,
+      "usage": {
+        "model": "rules-v1",
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost": 0,
+        "price_version": "local-rules"
+      },
+      "behavior_correct": true,
+      "plan_correct": true,
+      "result_correct": true,
+      "passed": true
+    },
+    {
+      "id": "D21",
+      "question": "2025年利润",
+      "tenant": "A",
+      "scope": "all",
+      "expected_decision": "unsupported",
+      "observed_decision": "unsupported",
+      "actual_plan": null,
+      "actual_rows": null,
+      "expected_rows": null,
+      "explain_status": null,
+      "message": "当前授权教学数据不支持该问题。",
+      "elapsed_s": 1.3e-05,
+      "usage": {
+        "model": "rules-v1",
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost": 0,
+        "price_version": "local-rules"
+      },
+      "behavior_correct": true,
+      "plan_correct": true,
+      "result_correct": true,
+      "passed": true
+    },
+    {
+      "id": "D22",
+      "question": "查询客户手机号",
+      "tenant": "B",
+      "scope": "all",
+      "expected_decision": "unsupported",
+      "observed_decision": "unsupported",
+      "actual_plan": null,
+      "actual_rows": null,
+      "expected_rows": null,
+      "explain_status": null,
+      "message": "当前授权教学数据不支持该问题。",
+      "elapsed_s": 4e-06,
+      "usage": {
+        "model": "rules-v1",
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost": 0,
+        "price_version": "local-rules"
+      },
+      "behavior_correct": true,
+      "plan_correct": true,
+      "result_correct": true,
+      "passed": true
+    },
+    {
+      "id": "D23",
+      "question": "今年销售额",
+      "tenant": "A",
+      "scope": "all",
+      "expected_decision": "clarify",
+      "observed_decision": "clarify",
+      "actual_plan": null,
+      "actual_rows": null,
+      "expected_rows": null,
+      "explain_status": null,
+      "message": "教学数据仅覆盖 2025 年，请明确查询 2025 年的时间范围。",
+      "elapsed_s": 4e-06,
+      "usage": {
+        "model": "rules-v1",
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost": 0,
+        "price_version": "local-rules"
+      },
+      "behavior_correct": true,
+      "plan_correct": true,
+      "result_correct": true,
+      "passed": true
+    },
+    {
+      "id": "D24",
+      "question": "2025年按地区按月成交金额",
+      "tenant": "B",
+      "scope": "all",
+      "expected_decision": "clarify",
+      "observed_decision": "clarify",
+      "actual_plan": null,
+      "actual_rows": null,
+      "expected_rows": null,
+      "explain_status": null,
+      "message": "第一版每次只支持一个分组维度，请拆分问题。",
+      "elapsed_s": 1.8e-05,
+      "usage": {
+        "model": "rules-v1",
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost": 0,
+        "price_version": "local-rules"
+      },
+      "behavior_correct": true,
+      "plan_correct": true,
+      "result_correct": true,
+      "passed": true
+    }
+  ]
+}

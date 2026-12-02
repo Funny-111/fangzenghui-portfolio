@@ -16,3 +16,12 @@ logs/
 # Runtime outputs & deps
 outputs/
 node_modules/
+
+# SaaS local runtime and checks
+.venv-saas/
+.env.local
+.saas-runtime/
+.browser-runtime/
+.test-runs/
+.pytest_cache/
+.saas-eval*/

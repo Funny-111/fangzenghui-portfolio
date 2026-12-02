@@ -1,0 +1,28 @@
+{
+  "question": "2025\u5e74\u6210\u4ea4\u91d1\u989d",
+  "passed": true,
+  "plan": {
+    "metric": "gmv",
+    "group_by": "none",
+    "region": null,
+    "start": "2025-01-01",
+    "end": "2026-01-01"
+  },
+  "usage": {
+    "model": "deepseek-flash",
+    "requested_model": "deepseek-flash",
+    "input_tokens": 484,
+    "output_tokens": 33,
+    "cache_read_tokens": 0,
+    "cache_creation_tokens": 0,
+    "input_uncached_tokens": 484,
+    "cost": null,
+    "price_version": null,
+    "provider_calls": 1,
+    "protocol": "anthropic",
+    "thinking": "disabled",
+    "prompt_hash": "4b67caf9355d9859219a2782cbd9f7c4d28de7679d3f27f58ceaefe43adc6c09",
+    "max_output_tokens": 500,
+    "finish_reason": "end_turn"
+  }
+}

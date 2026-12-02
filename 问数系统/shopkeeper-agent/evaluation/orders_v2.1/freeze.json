@@ -1,0 +1,18 @@
+{
+  "snapshot": "orders-v2.0",
+  "base_version": "orders-v2.0",
+  "independence": "holdout copied byte-identical from orders-v2.0; synthetic teaching data; internal frozen evaluation, not third-party or blind",
+  "files": {
+    "orders_v2.1/dataset.json": "8761b8edd231e6364d6b93d2b630ad766b429e2b8ae5a703fc53e0461c52ee70",
+    "orders_v2.1/COMBO-CONTRACT.md": "64b8510029e70b66d475e0c097e7dcea37c3d6f55b11520ee36c87e0b69e23cf",
+    "reference.py": "2d0f9ca40f75613ec8606930ecb0f345039a7672197813c72f75f382da7536f4",
+    "orders_v2.1/dev.jsonl": "0ecf41f94a728acae3eb68ad6d7105b234c155581696e4f49e127ec88169f2b6",
+    "orders_v2.1/dev.gold.json": "e2e9e8deadd32c499b4dcb3e13b992fff79a10d466ba32d6cda9d8b67ebf2b40",
+    "orders_v2.1/holdout.jsonl": "be286beeab6a03f024fbe896d9bc5420a0d41db6676e1926f59a811bad69bf74",
+    "orders_v2.1/holdout.gold.json": "1ac7f321443c7df20712c6196786925f8eb2ea713f8f4b84976b47e03843922f"
+  },
+  "splits": {
+    "dev": 34,
+    "holdout": 24
+  }
+}
