@@ -24,6 +24,10 @@ frontend/.vite/
 venv/
 env/
 .env
+/saas-data/
+/saas-test-data/
+/.pytest_cache/
+/.saas-venv/
 __pycache__/
 *.py[cod]
 *$py.class
@@ -64,3 +68,7 @@ testem.log
 # System Files
 .DS_Store
 Thumbs.db
+
+# Local environment variants must not be published.
+.env.*
+!.env.example

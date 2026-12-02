@@ -1,0 +1,13 @@
+.git
+.venv
+.saas-venv
+**/node_modules
+**/dist
+**/__pycache__
+**/.env*
+saas-data
+saas-test-data
+app/output
+app/updated
+frontend/shots
+docs/knowledge_base

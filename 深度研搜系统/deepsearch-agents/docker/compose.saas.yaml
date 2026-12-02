@@ -1,0 +1,82 @@
+name: deepsearch-team
+x-app: &app
+  build:
+    context: ..
+    dockerfile: docker/saas/Dockerfile
+  restart: unless-stopped
+  volumes:
+    - research_files:/data
+x-runtime: &runtime
+  SAAS_MODE: ${SAAS_MODE:-demo}
+  SAAS_DATA_DIR: /data
+  SAAS_ORIGINS: ${SAAS_ORIGINS:-http://localhost:8080,http://127.0.0.1:8080}
+  SAAS_SECURE_COOKIE: ${SAAS_SECURE_COOKIE:-0}
+  SAAS_MODEL_API_KEY: ${SAAS_MODEL_API_KEY:-}
+  SAAS_MODEL: ${SAAS_MODEL:-}
+  SAAS_MODEL_BASE_URL: ${SAAS_MODEL_BASE_URL:-}
+  SAAS_TAVILY_API_KEY: ${SAAS_TAVILY_API_KEY:-}
+  SAAS_CLAMD_HOST: ${SAAS_CLAMD_HOST:-}
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: saas_owner
+      POSTGRES_DB: research
+      POSTGRES_PASSWORD: ${SAAS_DB_PASSWORD:?Set a new test database password}
+      SAAS_WEB_DB_PASSWORD: ${SAAS_WEB_DB_PASSWORD:?Set a new web database password}
+      SAAS_WORKER_DB_PASSWORD: ${SAAS_WORKER_DB_PASSWORD:?Set a new worker database password}
+    volumes:
+      - research_db:/var/lib/postgresql/data
+      - ./saas/roles.sql:/docker-entrypoint-initdb.d/01-roles.sql:ro
+    healthcheck:
+      test: [CMD-SHELL, 'pg_isready -U saas_owner -d research']
+      interval: 5s
+      timeout: 5s
+      retries: 20
+  migrate:
+    <<: *app
+    restart: "no"
+    environment:
+      SAAS_DATABASE_URL: postgresql+psycopg://saas_owner:${SAAS_DB_PASSWORD}@db:5432/research
+      SAAS_DATA_DIR: /data
+    command: [python, -m, app.saas.manage, init]
+    depends_on:
+      db:
+        condition: service_healthy
+  api:
+    <<: *app
+    environment:
+      <<: *runtime
+      SAAS_DATABASE_URL: postgresql+psycopg://saas_web:${SAAS_WEB_DB_PASSWORD}@db:5432/research
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+  worker:
+    <<: *app
+    environment:
+      <<: *runtime
+      SAAS_DATABASE_URL: postgresql+psycopg://saas_worker:${SAAS_WORKER_DB_PASSWORD}@db:5432/research
+    command: [python, -m, app.saas.worker]
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+  web:
+    build:
+      context: ..
+      dockerfile: docker/saas/frontend.Dockerfile
+    ports:
+      - '127.0.0.1:8080:80'
+    restart: unless-stopped
+    depends_on:
+      - api
+  scanner:
+    image: clamav/clamav:stable
+    profiles: [live]
+    restart: unless-stopped
+    volumes:
+      - scanner_definitions:/var/lib/clamav
+volumes:
+  research_db:
+  research_files:
+  scanner_definitions:

@@ -1,0 +1,5 @@
+# Preserve generated artifacts byte-for-byte on Windows and Linux.
+*.pdf binary
+*.png binary
+*.jpg binary
+*.jpeg binary
