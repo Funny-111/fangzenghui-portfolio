@@ -1,0 +1,11 @@
+{
+  "reason": "Fix percentile indexing and even-count median; raw model calls and scoring unchanged",
+  "original": {
+    "latency_median_ms": 1619,
+    "latency_p95_ms": 3175
+  },
+  "corrected": {
+    "latency_median_ms": 1612.0,
+    "latency_p95_ms": 2429
+  }
+}

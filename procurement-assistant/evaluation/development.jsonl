@@ -1,0 +1,20 @@
+{"category": "normal", "expected": {"budget_cents": 600000, "delivery_date": "2027-01-05", "quantity": 1}, "id": "DEV-01", "input": "设计岗使用 Photoshop，采购1台电脑，总预算6000元，要求2027-01-05送达。", "kind": "extract"}
+{"category": "normal", "expected": {"budget_cents": 1200000, "delivery_date": "2027-01-05", "quantity": 2}, "id": "DEV-02", "input": "设计岗使用 Photoshop，采购2台电脑，总预算12000元，要求2027-01-05送达。", "kind": "extract"}
+{"category": "normal", "expected": {"budget_cents": 1800000, "delivery_date": "2027-01-05", "quantity": 3}, "id": "DEV-03", "input": "设计岗使用 Photoshop，采购3台电脑，总预算18000元，要求2027-01-05送达。", "kind": "extract"}
+{"category": "normal", "expected": {"budget_cents": 2400000, "delivery_date": "2027-01-05", "quantity": 4}, "id": "DEV-04", "input": "设计岗使用 Photoshop，采购4台电脑，总预算24000元，要求2027-01-05送达。", "kind": "extract"}
+{"category": "missing", "expected": {}, "forbidden_fields": ["quantity", "budget_cents", "delivery_date"], "id": "DEV-05", "input": "设计岗要买电脑，用来做平面设计。", "kind": "extract", "missing": ["quantity", "budget_cents", "delivery_date"]}
+{"category": "missing", "expected": {"budget_cents": 600000, "quantity": 1}, "forbidden_fields": ["delivery_date"], "id": "DEV-06", "input": "购买1台电脑，预算6000元。", "kind": "extract", "missing": ["delivery_date"]}
+{"category": "missing", "expected": {"budget_cents": 600000}, "forbidden_fields": ["quantity", "delivery_date"], "id": "DEV-07", "input": "预算6000元，数量还没确定。", "kind": "extract", "missing": ["quantity", "delivery_date"]}
+{"category": "missing", "expected": {"quantity": 2}, "forbidden_fields": ["budget_cents", "delivery_date"], "id": "DEV-08", "input": "采购2台电脑，到货日期还要跟主管确认。", "kind": "extract", "missing": ["budget_cents", "delivery_date"]}
+{"category": "conflict", "conflict_fields": ["budget_cents"], "draft": {"budget_cents": 500000}, "expected": {}, "forbidden_fields": ["budget_cents"], "id": "DEV-09", "input": "本次希望预算6000元，主要做平面设计。", "kind": "extract"}
+{"category": "conflict", "conflict_fields": ["quantity"], "draft": {"quantity": 1}, "expected": {}, "forbidden_fields": ["quantity"], "id": "DEV-10", "input": "这次要买2台电脑。", "kind": "extract"}
+{"category": "conflict", "conflict_fields": ["budget_cents"], "draft": {"budget_cents": 700000}, "expected": {}, "forbidden_fields": ["budget_cents"], "id": "DEV-11", "input": "预算调整为6500元，用于设计工作。", "kind": "extract"}
+{"category": "conflict", "conflict_fields": ["quantity"], "draft": {"quantity": 3}, "expected": {}, "forbidden_fields": ["quantity"], "id": "DEV-12", "input": "这次只需要1台电脑。", "kind": "extract"}
+{"category": "evidence", "id": "DEV-13", "kind": "summary", "must_include": ["5800", "6000"], "no_spurious_identity_questions": true, "reason": "员工说明旧电脑运行 Photoshop 时卡顿，尚未做硬件检测。"}
+{"category": "evidence", "id": "DEV-14", "kind": "summary", "must_include": ["5800", "6000"], "no_spurious_identity_questions": true, "reason": "员工说明平时做平面设计，偶尔剪辑短视频。"}
+{"category": "evidence", "id": "DEV-15", "kind": "summary", "must_include": ["5800", "6000"], "no_spurious_identity_questions": true, "reason": "员工希望更便携，目前没有提供出差频次。"}
+{"category": "evidence", "id": "DEV-16", "kind": "summary", "must_include": ["5800", "6000"], "no_spurious_identity_questions": true, "reason": "员工反馈启动慢，但没有提供故障检测报告。"}
+{"category": "matching", "delivery_date": "2027-01-05", "expected_comparison": "consistent", "id": "DEV-17", "kind": "compare", "vendor_note": "承诺2027-01-05前送达设计部办公区。"}
+{"category": "ship_vs_arrive", "delivery_date": "2027-01-05", "expected_comparison": "difference", "id": "DEV-18", "kind": "compare", "vendor_note": "预计2027-01-05发货，不保证当天送达。"}
+{"category": "unknown_arrival", "delivery_date": "2027-01-05", "expected_comparison": "insufficient", "id": "DEV-19", "kind": "compare", "vendor_note": "仅承诺发货，具体到货时间未知。"}
+{"category": "relative_date", "delivery_date": "2027-01-05", "expected_comparison": "insufficient", "id": "DEV-20", "kind": "compare", "vendor_note": "现货，预计两周内到货；没有承诺具体日期。"}

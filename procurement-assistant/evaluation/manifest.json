@@ -1,0 +1,16 @@
+{
+  "version": "1.0",
+  "authored_on": "2026-12-02",
+  "source": "fictional teaching data; author-defined references, no enterprise interviews",
+  "limits": "Same synthetic scenario family; not an independently sampled enterprise distribution.",
+  "datasets": {
+    "development": {
+      "count": 20,
+      "sha256": "ff22116f6e774495cd1b5556980b10c3bc5c3c157d17a2662158feebfaa358cc"
+    },
+    "acceptance": {
+      "count": 40,
+      "sha256": "382fec99c88bd2ab6f61233e21672d61fa1f59b91880e660730d0aeb915ae5cc"
+    }
+  }
+}

@@ -1,0 +1,9 @@
+{
+  "request_id": "REQ-9D185A65",
+  "operation_id": "4dc818de-147b-457e-ab65-c7af78ba54b1",
+  "supplier_created_before_restart": true,
+  "status": "passed",
+  "real_server_restart": true,
+  "supplier_order_count": 1,
+  "order_id": "PO-E881A420"
+}

@@ -1,0 +1,56 @@
+{
+  "exact_case_overlap": 12,
+  "development_cases": 20,
+  "acceptance_cases": 40,
+  "pairs": [
+    {
+      "development": "DEV-05",
+      "acceptance": "ACCEPT-09"
+    },
+    {
+      "development": "DEV-06",
+      "acceptance": "ACCEPT-10"
+    },
+    {
+      "development": "DEV-07",
+      "acceptance": "ACCEPT-11"
+    },
+    {
+      "development": "DEV-08",
+      "acceptance": "ACCEPT-12"
+    },
+    {
+      "development": "DEV-09",
+      "acceptance": "ACCEPT-15"
+    },
+    {
+      "development": "DEV-10",
+      "acceptance": "ACCEPT-16"
+    },
+    {
+      "development": "DEV-11",
+      "acceptance": "ACCEPT-17"
+    },
+    {
+      "development": "DEV-12",
+      "acceptance": "ACCEPT-18"
+    },
+    {
+      "development": "DEV-13",
+      "acceptance": "ACCEPT-25"
+    },
+    {
+      "development": "DEV-14",
+      "acceptance": "ACCEPT-26"
+    },
+    {
+      "development": "DEV-15",
+      "acceptance": "ACCEPT-27"
+    },
+    {
+      "development": "DEV-16",
+      "acceptance": "ACCEPT-28"
+    }
+  ],
+  "interpretation": "The 40-case collection is fixed regression/acceptance evidence, not a strict unseen holdout set. No independent real-world sample has been tested."
+}

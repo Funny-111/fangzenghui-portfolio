@@ -1,0 +1,13 @@
+{
+  "requestId": "REQ-433A9F74",
+  "roles": [
+    "employee",
+    "manager",
+    "procurement"
+  ],
+  "submissionPreviewAmountVerified": true,
+  "expectedTotalCents": 580000,
+  "orderCreated": true,
+  "pageErrors": [],
+  "mobileHorizontalOverflow": false
+}

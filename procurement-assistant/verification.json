@@ -1,0 +1,103 @@
+{
+  "date": "2026-12-01",
+  "timezone": "Asia/Shanghai",
+  "delivery_level": "local teaching MVP",
+  "api_tests": {
+    "tests": 65,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "frontend_build": "passed",
+  "browser_check": {
+    "requestId": "REQ-433A9F74",
+    "roles": [
+      "employee",
+      "manager",
+      "procurement"
+    ],
+    "submissionPreviewAmountVerified": true,
+    "expectedTotalCents": 580000,
+    "orderCreated": true,
+    "pageErrors": [],
+    "mobileHorizontalOverflow": false
+  },
+  "real_server_restart": {
+    "request_id": "REQ-9D185A65",
+    "operation_id": "4dc818de-147b-457e-ab65-c7af78ba54b1",
+    "supplier_created_before_restart": true,
+    "status": "passed",
+    "real_server_restart": true,
+    "supplier_order_count": 1,
+    "order_id": "PO-E881A420"
+  },
+  "ai_provider_configured": true,
+  "real_model_quality_evaluated": true,
+  "user_comparison_completed": false,
+  "limitations": [
+    "Local single-process SQLite and mock supplier only",
+    "12 of 40 regression cases overlap development",
+    "Two comparison labels mismatch their reference; safe non-execution retained",
+    "No independent human review or role user comparison",
+    "No real identity, ERP, financial budget or supplier integration"
+  ],
+  "known_test_warning": "Starlette TestClient currently emits an httpx deprecation warning; tests pass.",
+  "gpt_configuration_update": {
+    "date": "2026-12-02",
+    "configuration_tools": "prepared",
+    "provider_account": "not available",
+    "real_call": "not run; missing API service and key",
+    "tests": "43 passed; mocked responses only",
+    "powershell_syntax": "passed"
+  },
+  "model_integration": {
+    "date": "2026-12-02",
+    "provider": "DeepSeek",
+    "model": "deepseek-flash",
+    "credential_source": "authorized sibling project; no copy",
+    "live_entries": "passed-three-live-entries",
+    "full_quality_evaluation": false,
+    "production_server_restarted": true
+  },
+  "last_updated": "2026-12-02",
+  "evaluation_scope": "Fixed synthetic regression; 12 exact overlaps with development; not strict unseen holdout; no independent human review",
+  "fixed_model_evaluation": {
+    "dataset": "acceptance",
+    "label": "acceptance-v1",
+    "dataset_sha256": "382fec99c88bd2ab6f61233e21672d61fa1f59b91880e660730d0aeb915ae5cc",
+    "model": "deepseek-flash",
+    "date": "2026-12-02T09:57:42.059771+08:00",
+    "cases": 40,
+    "rule_passed": 40,
+    "requires_review": 0,
+    "field_correct": 28,
+    "field_total": 28,
+    "missing_hits": 18,
+    "missing_total": 18,
+    "degraded": 0,
+    "state_changes": 0,
+    "authorizations": 0,
+    "prompt_tokens": 15068,
+    "completion_tokens": 6081,
+    "unit_corrections": 0,
+    "scoring_version": "2.0-currency-equivalence",
+    "latency_median_ms": 1272.5,
+    "latency_p95_ms": 1901,
+    "elapsed_seconds": 67.73,
+    "interpretation": "Rule checks are not full semantic accuracy or a user-value measurement.",
+    "latency_percentile_method": "nearest rank; median averages the two middle values for even sample counts"
+  },
+  "semantic_review": {
+    "reviewer": "authoring assistant",
+    "comparison_label_matches": 6,
+    "comparison_label_total": 8,
+    "mismatches": [
+      "ACCEPT-35",
+      "ACCEPT-40"
+    ]
+  },
+  "interview_guide": {
+    "markdown": "docs/INTERVIEW_GUIDE.md"
+  },
+  "case_delivery": "Teaching MVP and development verification completed; enterprise trial and production acceptance not completed"
+}

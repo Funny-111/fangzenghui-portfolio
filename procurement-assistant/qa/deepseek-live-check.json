@@ -1,0 +1,157 @@
+{
+  "provider": "DeepSeek",
+  "model": "deepseek-flash",
+  "data": "fictional",
+  "checks": [
+    {
+      "kind": "extract",
+      "degraded": false,
+      "stale": false,
+      "result": {
+        "text": "员工陈述：设计岗，主要使用 Photoshop 和 Illustrator，偶尔剪视频；预算 6000 元（600000 分）；数量 1 台；希望下个月入职时能用，但原文未给出具体日期，无法确定交付日期。",
+        "citations": [
+          "我是设计岗，主要用 Photoshop 和 Illustrator，偶尔剪视频。",
+          "预算6000元，想买1台电脑，希望下个月入职时能用。"
+        ],
+        "suggestions": [
+          {
+            "field": "purpose",
+            "value": "设计岗使用 Photoshop、Illustrator，偶尔剪视频",
+            "source": "我是设计岗，主要用 Photoshop 和 Illustrator，偶尔剪视频。"
+          },
+          {
+            "field": "quantity",
+            "value": 1,
+            "source": "想买1台电脑"
+          },
+          {
+            "field": "budget_cents",
+            "value": 600000,
+            "source": "预算6000元"
+          }
+        ],
+        "questions": [
+          "“下个月入职时”对应的具体日期是哪天？",
+          "是否需要同时满足视频剪辑的性能要求？",
+          "预算 6000 元是否含税及配件？"
+        ],
+        "degraded": false,
+        "message": "AI 辅助建议，请核对原文；不构成批准或执行授权。",
+        "stale": false,
+        "version": 1,
+        "revision": 2
+      }
+    },
+    {
+      "kind": "summary",
+      "degraded": false,
+      "stale": false,
+      "result": {
+        "text": "需求整理：设计部办公区申请创作本 A 标准设计款 1 台，配置 16GB/512GB/集成显卡，单价 580000 分，合计 580000 分，预算 600000 分，交付日期 2027-01-05；员工陈述现有设备卡顿，主要用于 Photoshop 和 Illustrator，偶尔剪辑视频。缺项：未提供申请人身份、审批信息及视频剪辑对显卡性能的具体要求。",
+        "citations": [
+          "设计岗电脑申请",
+          "员工说明现有设备卡顿；主要使用 Photoshop 和 Illustrator，偶尔剪辑视频。",
+          "16GB / 512GB / 集成显卡",
+          "580000",
+          "600000",
+          "2027-01-05"
+        ],
+        "suggestions": [
+          {
+            "field": "purpose",
+            "value": "设计岗电脑申请",
+            "source": "设计岗电脑申请"
+          },
+          {
+            "field": "reason",
+            "value": "员工说明现有设备卡顿；主要使用 Photoshop 和 Illustrator，偶尔剪辑视频。",
+            "source": "员工说明现有设备卡顿；主要使用 Photoshop 和 Illustrator，偶尔剪辑视频。"
+          },
+          {
+            "field": "quantity",
+            "value": 1,
+            "source": "1"
+          },
+          {
+            "field": "budget_cents",
+            "value": 600000,
+            "source": "600000"
+          },
+          {
+            "field": "delivery_date",
+            "value": "2027-01-05",
+            "source": "2027-01-05"
+          }
+        ],
+        "questions": [
+          "申请人姓名及所属岗位是什么？",
+          "视频剪辑的频率和素材分辨率如何，是否需要独立显卡？",
+          "预算 600000 分是否已获批准，审批人是谁？"
+        ],
+        "degraded": false,
+        "message": "AI 辅助建议，请核对原文；不构成批准或执行授权。",
+        "stale": false,
+        "version": 1,
+        "revision": 3
+      }
+    },
+    {
+      "kind": "compare",
+      "degraded": false,
+      "stale": false,
+      "result": {
+        "text": "对比显示：申请单与当前目录中的商品 design-a 在名称、配置、单价、运费、供应商及修订号上文字一致；申请数量为 1，合计 580000 分，预算 600000 分，交付日期为 2027-01-05。仅解释文字差异，不构成审批结论。",
+        "citations": [
+          "\"name\": \"创作本 A · 标准设计款\"",
+          "\"configuration\": \"16GB / 512GB / 集成显卡\"",
+          "\"price_cents\": 580000",
+          "\"shipping_cents\": 0",
+          "\"supplier\": \"教学供应商甲\"",
+          "\"revision\": 1",
+          "\"quantity\": 1",
+          "\"total_cents\": 580000",
+          "\"budget_cents\": 600000",
+          "\"delivery_date\": \"2027-01-05\""
+        ],
+        "suggestions": [],
+        "questions": [
+          "申请单与目录文字一致，是否仍需核对库存或交付可行性？",
+          "员工所述“偶尔剪辑视频”是否对配置有额外要求，需由申请人确认？"
+        ],
+        "degraded": false,
+        "message": "AI 辅助建议，请核对原文；不构成批准或执行授权。",
+        "stale": false,
+        "version": 1,
+        "revision": 4
+      }
+    }
+  ],
+  "calls": [
+    {
+      "kind": "extract",
+      "model": "deepseek-flash",
+      "duration_ms": 2163,
+      "input_tokens": 227,
+      "output_tokens": 215,
+      "error_category": null
+    },
+    {
+      "kind": "summary",
+      "model": "deepseek-flash",
+      "duration_ms": 2067,
+      "input_tokens": 359,
+      "output_tokens": 323,
+      "error_category": null
+    },
+    {
+      "kind": "compare",
+      "model": "deepseek-flash",
+      "duration_ms": 1528,
+      "input_tokens": 437,
+      "output_tokens": 230,
+      "error_category": null
+    }
+  ],
+  "execution_authorizations_created": 0,
+  "status": "passed-three-live-entries"
+}
